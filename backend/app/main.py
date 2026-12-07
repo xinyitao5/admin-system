@@ -44,3 +44,14 @@ async def secure_requests(request: Request, call_next):
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+@app.get("/api/health")
+def health():
+    from sqlalchemy import text
+    from .db import engine
+    from .web import ok
+
+    with engine.connect() as connection:
+        connection.execute(text("SELECT id FROM auth_guard WHERE id = 1")).one()
+    return ok({"status": "online"})
