@@ -58,7 +58,7 @@ def listing(db:Database,user:CurrentUser,folder:int|None=None,q:str="",view:Lite
         rows=[f for f in nodes if visible(f) and (not f.parent_id or not visible(parent(db,f)))]
         allowed=["mkdir"] if user.role=="admin" else []
     if q: rows=[r for r in rows if q.casefold() in r.name.casefold()]
-    return ok(dict(items=[info(db,r) for r in rows],path=path,rights=allowed))
+    return ok(dict(items=[dict(**info(db,r),rights=sorted(rights(db,user,r if isinstance(r,Folder) else parent(db,r)))) for r in rows],path=path,rights=allowed))
 
 @router.post("/folders")
 def mkdir(body:NewFolder,db:Database,user:CurrentUser,request:Request):
@@ -163,3 +163,21 @@ def download_selection(items:str,request:Request,db:Database,user:CurrentUser):
     try: body=Selection(items=json.loads(items))
     except ValueError: fail(422,"选择无效")
     return archive(body,request,db,user)
+
+@router.get("/destinations")
+def destinations(db:Database,user:CurrentUser):
+    out=[]
+    for f in db.scalars(select(Folder)):
+        ancestors=list(chain(db,f))
+        if "list" in rights(db,user,f) and not any(n.deleted_at for n in ancestors):
+            out.append(dict(id=f.id,name="/".join(n.name for n in reversed(ancestors) if "list" in rights(db,user,n))))
+    return ok(out)
+
+@router.get("/thumb/{id}")
+def thumbnail(id:int,db:Database,user:CurrentUser):
+    f=get(db,File,id)
+    if f.deleted_at: fail(404,"文件已删除")
+    require(db,user,parent(db,f),"preview")
+    mime=MIME.get(PurePath(f.name).suffix.lower(),"")
+    if not mime.startswith("image/"):fail(415,"不支持缩略图")
+    return storage().response(f.key,f.name,mime,True)

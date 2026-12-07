@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { ElMessage } from "element-plus";
 import { useAuth } from "./stores/auth";
 import { messageOf } from "./api";
+import {driveMenus,adminMenus} from "./drive/shared";
 import Login from "./views/Login.vue";
 
 export const router = createRouter({
@@ -13,6 +14,8 @@ export const router = createRouter({
       path: "/",
       component: () => import("./components/Layout.vue"),
       children: [
+        ...driveMenus.map(m=>({path:m.path,meta:{title:m.title},component:()=>import("./views/Drive.vue")})),
+        ...adminMenus.slice(1).map(m=>({path:m.path,meta:{title:m.title,admin:true},component:()=>import("./views/DriveAdmin.vue")})),
         { path: "", redirect: "/users" },
         {
           path: "users",

@@ -10,9 +10,10 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  UsersRound,
+
   X,
 } from "lucide-vue-next";
+import {driveMenus,adminMenus} from "../drive/shared";
 import Brand from "./Brand.vue";
 import ServiceState from "./ServiceState.vue";
 import { messageOf } from "../api";
@@ -77,17 +78,10 @@ async function logout() {
         </button>
       </div>
       <div class="side-body">
-        <p v-if="!compact" class="nav-heading">工作台</p>
-        <nav>
-          <RouterLink
-            v-if="auth.user.role === 'admin'"
-            to="/users"
-            title="用户管理"
-            @click="drawer = false"
-            ><UsersRound :size="18" /><span v-if="!compact"
-              >用户管理</span
-            ></RouterLink
-          >
+        <template v-for="section in [{name:'云端文件',menus:driveMenus},...(auth.user.role==='admin'?[{name:'系统管理',menus:adminMenus}]:[])]" :key="section.name">
+          <p v-if="!compact" class="nav-heading">{{section.name}}</p>
+          <nav><RouterLink v-for="item in section.menus" :key="item.path" :to="'/'+item.path" :title="item.title" @click="drawer=false"><component :is="item.icon" :size="18"/><span v-if="!compact">{{item.title}}</span></RouterLink></nav>
+        </template><nav>
           <RouterLink to="/profile" title="个人中心" @click="drawer = false"
             ><CircleUserRound :size="18" /><span v-if="!compact"
               >个人中心</span

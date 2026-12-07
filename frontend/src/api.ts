@@ -1,4 +1,5 @@
 let csrf = "";
+export function chunkHeaders() { return {"X-Requested-With":"admin-system","X-CSRF-Token":csrf} }
 export function setCsrf(value: string) {
   csrf = value;
 }

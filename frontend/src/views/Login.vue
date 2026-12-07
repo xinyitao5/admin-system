@@ -178,7 +178,7 @@ async function submit() {
       </div>
     </main>
     <footer class="public-footer">
-      <span>后台管理系统</span><span class="version">v1.0.0</span>
+      <span>后台管理系统</span><span class="version">v1.1.0</span>
     </footer>
   </div>
 </template>
