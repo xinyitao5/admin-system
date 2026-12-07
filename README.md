@@ -65,7 +65,14 @@ python -m alembic check
 
 ## 换设备继续开发
 
-私有仓库就绪后，在新设备克隆仓库，按首次安装流程建立开发环境。Git 只传递代码、迁移和文档。需要延续已有账号数据时，须单独备份并安全迁移数据库。新会话依次阅读 [开发规范](AGENTS.md)、[项目架构](PROJECT.md)、[进度](TODO.md) 和 [更新记录](CHANGELOG.md)。
+已获得仓库访问权限的新设备可执行以下命令，然后按首次安装流程建立开发环境。
+
+```bash
+git clone https://github.com/xinyitao5/admin-system.git
+cd admin-system
+```
+
+Git 只传递代码、迁移和文档。需要延续已有账号数据时，须单独备份并安全迁移数据库。新会话依次阅读 [开发规范](AGENTS.md)、[项目架构](PROJECT.md)、[进度](TODO.md) 和 [更新记录](CHANGELOG.md)。
 
 如果持有本次交付的 Git bundle，可以在目标电脑恢复完整提交历史。
 
@@ -75,12 +82,13 @@ cd admin-system
 git remote -v
 ```
 
-首次关联 GitHub 时，先由仓库所有者创建空的私有仓库，向 Codex 连接器授予该仓库的写权限。确认可见性为 PRIVATE 后，在原始项目中执行以下命令。通过 bundle 克隆时，使用 `git remote set-url origin <私有仓库的 HTTPS 地址>` 替代添加远端的命令。
+从 bundle 恢复后，将 origin 指向私有仓库并获取最新提交。
 
 ```bash
-gh repo view xinyitao5/admin-system --json visibility,viewerPermission
-git remote add origin https://github.com/xinyitao5/admin-system.git
-git push -u origin main
+git remote set-url origin https://github.com/xinyitao5/admin-system.git
+git fetch origin
+git branch --set-upstream-to=origin/main main
+git pull --ff-only
 ```
 
 ## 项目入口
