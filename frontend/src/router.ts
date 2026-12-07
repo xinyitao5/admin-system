@@ -1,0 +1,30 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAuth } from './stores/auth'
+import { messageOf } from './api'
+import Login from './views/Login.vue'
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/login', component: Login }, { path: '/activate', component: Login },
+    { path: '/', component: () => import('./components/Layout.vue'), children: [
+      { path: '', redirect: '/users' },
+      { path: 'users', meta: { title: '用户管理', admin: true }, component: () => import('./views/Users.vue') },
+      { path: 'profile', meta: { title: '个人中心' }, component: () => import('./views/Profile.vue') },
+    ] },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+router.beforeEach(async (to) => {
+  const auth = useAuth()
+  const isPublic = ['/login', '/activate'].includes(to.path)
+  try {
+    if (!auth.ready || !isPublic) await auth.refresh()
+  } catch (e) { ElMessage.error(messageOf(e)); return isPublic || '/login' }
+  if (!auth.user) return isPublic || '/login'
+  if (isPublic) return auth.user.role === 'admin' ? '/users' : '/profile'
+  if (to.meta.admin && auth.user.role !== 'admin') return '/profile'
+  return true
+})
+router.afterEach(to => { document.title = String(to.meta.title || (to.path === '/activate' ? '初始化管理员' : '登录')) + ' · 后台管理系统' })
