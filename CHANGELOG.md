@@ -1,5 +1,9 @@
 # 更新记录
 
+## 首版验收修复
+
+- 刷新激活页或打开缺少邀请码的链接时，页面会提示补填原始邀请，支持粘贴完整链接或邀请码。新增浏览器回归用例覆盖刷新后的激活。
+
 ## v1.0.0 · 首次验收版
 
 - 建立 Vue 3、Vite、TypeScript、Element Plus、Vue Router、Pinia 与 FastAPI、SQLAlchemy、Alembic 项目。

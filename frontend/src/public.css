@@ -412,3 +412,11 @@ p {
     margin-bottom: 23px;
   }
 }
+
+.invite-help {
+  display: block;
+  margin-top: 7px;
+  color: #a1acbe;
+  font-size: 12px;
+  font-weight: 400;
+}

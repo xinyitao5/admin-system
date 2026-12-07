@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   ArrowRight,
@@ -22,9 +22,21 @@ const router = useRouter(),
   route = useRoute(),
   auth = useAuth();
 const activating = computed(() => route.path === "/activate");
-const token = ref(location.hash.slice(1));
-if (activating.value && token.value)
-  history.replaceState(history.state, "", location.pathname);
+const token = ref("");
+const inviteInput = ref("");
+function readInvite(value: string) {
+  const candidate = value.trim().split("#").pop() ?? "";
+  return /^[A-Za-z0-9_-]{43}$/.test(candidate) ? candidate : "";
+}
+watch(
+  () => route.hash,
+  (hash) => {
+    if (!activating.value || !hash) return;
+    token.value = readInvite(hash);
+    history.replaceState(history.state, "", location.pathname);
+  },
+  { immediate: true },
+);
 const username = ref(""),
   password = ref(""),
   confirm = ref(""),
@@ -35,6 +47,11 @@ const show = ref(false),
 async function submit() {
   if (busy.value) return;
   error.value = "";
+  const invite = token.value || readInvite(inviteInput.value);
+  if (activating.value && !invite) {
+    error.value = "请粘贴完整的初始化链接，保留 # 后面的邀请码。";
+    return;
+  }
   if (activating.value && password.value !== confirm.value) {
     error.value = "两次密码不一致";
     return;
@@ -43,7 +60,7 @@ async function submit() {
   try {
     const data = activating.value
       ? await api<SessionData>("/auth/activate", "POST", {
-          token: token.value,
+          token: invite,
           password: password.value,
         })
       : await api<SessionData>("/auth/login", "POST", {
@@ -90,6 +107,14 @@ async function submit() {
             }}
           </p>
           <form @submit.prevent="submit">
+            <label v-if="activating && !token" class="field">
+              初始化链接或邀请码
+              <span class="input-wrap">
+                <KeyRound :size="17" /><input v-model="inviteInput" type="password"
+                  required autocomplete="off" placeholder="请粘贴完整链接或邀请码" />
+              </span>
+              <small class="invite-help">当前页面缺少邀请码，请从原消息复制完整的初始化链接。</small>
+            </label>
             <label v-if="!activating" class="field"
               >登录账号
               <span class="input-wrap"

@@ -109,3 +109,23 @@ def test_mobile(live, browser, tmp_path):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.screenshot(path=tmp_path / "mobile-login.png")
     page.close()
+
+
+def test_invite_recovery_after_refresh(live, browser):
+    base, setup, password = live
+    page = browser.new_page()
+    page.goto(base + setup)
+    expect(page.get_by_placeholder("请输入 12–128 位密码")).to_be_visible()
+    expect(page).to_have_url(base + "/activate")
+    page.reload()
+    link = page.get_by_placeholder("请粘贴完整链接或邀请码")
+    expect(link).to_be_visible()
+    page.get_by_placeholder("请输入 12–128 位密码").fill(password)
+    page.get_by_placeholder("请再次输入密码").fill(password)
+    link.fill(base + "/activate")
+    page.get_by_role("button", name="设置密码并进入后台").click()
+    expect(page.get_by_role("alert")).to_contain_text("请粘贴完整的初始化链接")
+    link.fill(base + setup)
+    page.get_by_role("button", name="设置密码并进入后台").click()
+    expect(page.get_by_role("heading", name="用户管理")).to_be_visible()
+    page.close()
