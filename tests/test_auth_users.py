@@ -59,6 +59,12 @@ def test_sessions_and_csrf(live, installation):
             == 403
         )
         assert httpx.post(base + "/api/auth/login", json=body).status_code == 403
+        password = password[:6]
+        response = c.post(
+            "/api/auth/activate",
+            json={"token": setup.split("#")[1], "password": password[:5]},
+        )
+        assert response.status_code == 422
         activate(c, setup, password)
         assert (
             c.post(

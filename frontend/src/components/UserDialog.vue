@@ -137,11 +137,11 @@ async function save() {
           v-model="form.password"
           type="password"
           required
-          minlength="12"
+          minlength="6"
           maxlength="128"
           show-password
           autocomplete="new-password"
-          placeholder="请输入 12–128 位密码"
+          placeholder="请输入 6–128 位密码"
       /></label>
       <p v-if="mode === 'password'" class="helper">
         重置后，此用户所有设备均需重新登录。

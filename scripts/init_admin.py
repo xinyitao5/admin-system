@@ -21,10 +21,10 @@ def main():
     password = (
         secrets.token_urlsafe(48)
         if args.invite
-        else getpass.getpass("管理员密码（12–128 位）：")
+        else getpass.getpass("管理员密码（6–128 位）：")
     )
-    if not 12 <= len(password) <= 128:
-        raise SystemExit("密码长度必须为 12–128 位")
+    if not 6 <= len(password) <= 128:
+        raise SystemExit("密码长度必须为 6–128 位")
     if not args.invite and password != getpass.getpass("再次输入密码："):
         raise SystemExit("两次密码不一致")
     with SessionLocal() as db:

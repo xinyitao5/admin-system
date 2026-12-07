@@ -120,9 +120,9 @@ async function logout() {
             show-password
             autocomplete="new-password"
             required
-            minlength="12"
+            minlength="6"
             maxlength="128"
-            placeholder="12–128 位"
+            placeholder="6–128 位"
         /></label>
         <label class="field"
           >确认新密码<ElInput

@@ -17,7 +17,7 @@ Username = Annotated[
         strip_whitespace=True, min_length=3, max_length=48, pattern=r"^[a-zA-Z0-9_.-]+$"
     ),
 ]
-Password = Annotated[str, Field(min_length=12, max_length=128)]
+Password = Annotated[str, Field(min_length=6, max_length=128)]
 
 
 class Payload(BaseModel):

@@ -136,10 +136,10 @@ async function submit() {
                     activating ? 'new-password' : 'current-password'
                   "
                   required
-                  :minlength="activating ? 12 : 1"
+                  :minlength="activating ? 6 : 1"
                   maxlength="128"
                   :placeholder="
-                    activating ? '请输入 12–128 位密码' : '请输入登录密码'
+                    activating ? '请输入 6–128 位密码' : '请输入登录密码'
                   " />
                 <button
                   class="eye"
