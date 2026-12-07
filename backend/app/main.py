@@ -9,9 +9,23 @@ from .db import engine
 from .routes import auth, users
 from .web import ok
 
-app = FastAPI(title="后台管理系统", docs_url=None, redoc_url=None, openapi_url=None)
+import asyncio
+from contextlib import asynccontextmanager, suppress
+from .drive import admin as drive_admin, entries, uploads
+from .drive.cleanup import periodic
+
+@asynccontextmanager
+async def lifespan(app):
+    worker=asyncio.create_task(periodic())
+    try: yield
+    finally:
+        worker.cancel()
+        with suppress(asyncio.CancelledError): await worker
+
+app = FastAPI(lifespan=lifespan,title="后台管理系统", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
 app.include_router(users.router)
+for module in (drive_admin, entries, uploads): app.include_router(module.router)
 
 
 def error(status, message):
