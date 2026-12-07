@@ -4,10 +4,11 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from .config import ORIGINS
-from .routes import auth
+from .routes import auth, users
 
 app = FastAPI(title="后台管理系统", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
+app.include_router(users.router)
 
 
 def error(status, message):
