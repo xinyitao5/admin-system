@@ -31,7 +31,9 @@ class User(Base):
 class Ticket(Base):
     __tablename__ = "auth_sessions"
     digest: Mapped[str] = mapped_column(String(64), primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
     kind: Mapped[str] = mapped_column(String(12))
     expires_at: Mapped[datetime] = mapped_column(index=True)
 

@@ -1,0 +1,27 @@
+"""同源提供已经构建的前端和 API。"""
+
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import ROOT
+from .main import app
+
+dist = ROOT / "frontend/dist"
+app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+
+@app.get("/")
+@app.get("/login")
+@app.get("/activate")
+@app.get("/users")
+@app.get("/profile")
+def frontend():
+    return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/{asset}")
+def public_asset(asset: str):
+    if asset not in {"mark.svg", "security.webp"}:
+        raise HTTPException(404)
+    return FileResponse(dist / asset)

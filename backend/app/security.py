@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import UTC, timedelta
+from typing import Annotated
 
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import VerificationError
@@ -32,13 +33,16 @@ def matches(encoded, password):
         return False
 
 
-def transaction(request: Request, db: Session = Depends(database)):
+def transaction(request: Request, db: Annotated[Session, Depends(database)]):
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         lock_writes(db)
     return db
 
 
-def identity(request: Request, db: Session = Depends(transaction)):
+Database = Annotated[Session, Depends(transaction)]
+
+
+def identity(request: Request, db: Database):
     raw = request.cookies.get(COOKIE_NAME, "")
     ticket = db.get(Ticket, digest(raw)) if raw else None
     if not ticket or ticket.kind != "session" or ticket.expires_at <= now():
@@ -53,7 +57,10 @@ def identity(request: Request, db: Session = Depends(transaction)):
     return user
 
 
-def admin(user: User = Depends(identity)):
+CurrentUser = Annotated[User, Depends(identity)]
+
+
+def admin(user: CurrentUser):
     if user.role != "admin":
         raise HTTPException(403, "需要管理员权限")
     return user
@@ -61,7 +68,11 @@ def admin(user: User = Depends(identity)):
 
 def issue(db, user, kind, lifetime):
     raw = secrets.token_urlsafe(32)
-    db.add(Ticket(digest=digest(raw), user_id=user.id, kind=kind, expires_at=now() + lifetime))
+    db.add(
+        Ticket(
+            digest=digest(raw), user_id=user.id, kind=kind, expires_at=now() + lifetime
+        )
+    )
     return raw
 
 
@@ -74,10 +85,15 @@ def present(user):
         return value.replace(tzinfo=UTC).isoformat() if value else None
 
     return {
-        "id": user.id, "username": user.username, "nickname": user.nickname,
-        "email": user.email, "role": user.role, "status": user.status,
+        "id": user.id,
+        "username": user.username,
+        "nickname": user.nickname,
+        "email": user.email,
+        "role": user.role,
+        "status": user.status,
         "last_login_at": timestamp(user.last_login_at),
-        "created_at": timestamp(user.created_at), "updated_at": timestamp(user.updated_at),
+        "created_at": timestamp(user.created_at),
+        "updated_at": timestamp(user.updated_at),
     }
 
 
@@ -86,8 +102,15 @@ def start_session(db, user, response: Response, remember):
     raw = issue(db, user, "session", lifetime)
     user.last_login_at = now()
     db.commit()
-    response.set_cookie(COOKIE_NAME, raw, max_age=int(lifetime.total_seconds()) if remember else None,
-                        httponly=True, secure=COOKIE_SECURE, samesite="lax", path="/")
+    response.set_cookie(
+        COOKIE_NAME,
+        raw,
+        max_age=int(lifetime.total_seconds()) if remember else None,
+        httponly=True,
+        secure=COOKIE_SECURE,
+        samesite="lax",
+        path="/",
+    )
     return {"user": present(user), "csrf": csrf(raw)}
 
 
@@ -102,7 +125,9 @@ def check_budget(db, username, address):
         if bucket and bucket.count >= limit:
             raise HTTPException(429, "尝试次数过多，请在 15 分钟后再试")
         if not bucket:
-            bucket = Attempt(key_hash=hashed, count=0, expires_at=t + timedelta(minutes=15))
+            bucket = Attempt(
+                key_hash=hashed, count=0, expires_at=t + timedelta(minutes=15)
+            )
         buckets.append(bucket)
     return buckets
 
