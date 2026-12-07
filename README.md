@@ -1,0 +1,90 @@
+# 后台管理系统
+
+admin-system 是简体中文的后台管理系统。管理员可管理账号、角色和状态，普通用户可访问个人中心。项目使用 Vue 3 和 FastAPI，默认把数据保存在本机 SQLite 文件中。
+
+## 首次安装
+
+开发和验收使用 Python 3.12、Node.js 24 和 npm 11。推荐使用上述版本。以下命令从项目根目录执行，示例使用 Bash。
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+npm ci --prefix frontend
+cp .env.example .env
+python -m alembic upgrade head
+python -m scripts.init_admin
+```
+
+最后一条命令在终端中隐藏输入，要求两次输入 12–128 位密码。管理员账号为 `admin`。Windows PowerShell 的激活命令为 `.\.venv\Scripts\Activate.ps1`，复制配置使用 `Copy-Item .env.example .env`。
+
+云端验收可以用 `python -m scripts.init_admin --invite` 替代交互式初始化。命令输出以 `/activate#` 开头的路径，把它追加到可信 HTTPS 站点地址后，将链接私下交给管理员。链接有效期为 24 小时，使用一次即失效。激活前可再次执行该命令换发，旧链接立即失效。账号激活后，初始化命令会拒绝重建。服务日志、Git 提交和工单中均应避开邀请链接。
+
+## 开发启动
+
+在第一个终端激活虚拟环境后启动后端。
+
+```bash
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8100 --reload
+```
+
+在第二个终端，从项目根目录启动前端。
+
+```bash
+npm run dev --prefix frontend
+```
+
+浏览器访问 [本机开发入口](http://localhost:5173)。Vite 会把 `/api` 转发至后端。默认配置允许 localhost 和 127.0.0.1 的开发端口。
+
+## 构建与同源预览
+
+```bash
+npm run build --prefix frontend
+python -m uvicorn backend.app.preview:app --host 127.0.0.1 --port 3000
+```
+
+浏览器访问 [本机构建预览](http://localhost:3000)。预览入口加载 `frontend/dist`，同源提供静态页面、Vue Router 入口及后台接口。云环境使用 `--host 0.0.0.0` 并通过平台的私有 HTTP 预览访问。请将该预览的完整源地址写入 `APP_ORIGINS`，HTTPS 下设置 `COOKIE_SECURE=true`，然后重启后端。修改前端后重新构建即可。
+
+| 配置 | 含义 |
+| --- | --- |
+| `DATABASE_URL` | 默认指向 `database/admin.sqlite3`。相对路径以服务启动目录为基准。 |
+| `COOKIE_SECURE` | HTTPS 设为 `true`，本机 HTTP 开发设为 `false`。 |
+| `APP_ORIGINS` | 允许写请求的浏览器源，用英文逗号分隔，包含协议和非默认端口，不带路径或末尾斜杠。 |
+
+## 验收测试
+
+```bash
+python -m pip install -r backend/requirements-test.txt
+python -m playwright install chromium
+npm run build --prefix frontend
+python -m pytest -q tests
+python -m alembic check
+```
+
+已有系统 Chromium 时可跳过浏览器下载。通过环境变量 `CHROMIUM_PATH` 可指定可执行文件。Linux 缺少浏览器系统库时，可按 Playwright 的系统依赖提示安装。测试会为每个场景创建临时磁盘数据库、执行正式迁移、签发初始化邀请并启动独立服务。桌面和手机流程会输出截图到 pytest 临时目录。现场数据库与测试数据相互隔离。
+
+## 换设备继续开发
+
+私有仓库就绪后，在新设备克隆仓库，按首次安装流程建立开发环境。Git 只传递代码、迁移和文档。需要延续已有账号数据时，须单独备份并安全迁移数据库。新会话依次阅读 [开发规范](AGENTS.md)、[项目架构](PROJECT.md)、[进度](TODO.md) 和 [更新记录](CHANGELOG.md)。
+
+如果持有本次交付的 Git bundle，可以在目标电脑恢复完整提交历史。
+
+```bash
+git clone -b main admin-system.bundle admin-system
+cd admin-system
+git remote -v
+```
+
+首次关联 GitHub 时，先由仓库所有者创建空的私有仓库，向 Codex 连接器授予该仓库的写权限。确认可见性为 PRIVATE 后，在原始项目中执行以下命令。通过 bundle 克隆时，使用 `git remote set-url origin <私有仓库的 HTTPS 地址>` 替代添加远端的命令。
+
+```bash
+gh repo view xinyitao5/admin-system --json visibility,viewerPermission
+git remote add origin https://github.com/xinyitao5/admin-system.git
+git push -u origin main
+```
+
+## 项目入口
+
+- [项目架构与安全决策](PROJECT.md)
+- [接口与前端路由](docs/API.md)
+- [版本进度](TODO.md)
