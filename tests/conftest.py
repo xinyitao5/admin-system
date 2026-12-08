@@ -19,6 +19,7 @@ def installation(tmp_path):
         "COOKIE_SECURE": "false",
         "DRIVE_ROOT": str(tmp_path / "objects"),
         "DRIVE_PROVIDER": "local",
+        "INTELLIGENCE_WORKER": "false",  # 接口回归不访问外网；采集与队列另有隔离测试。
         "APP_ORIGINS": "http://127.0.0.1:38117,http://testserver",
     }
     subprocess.run(

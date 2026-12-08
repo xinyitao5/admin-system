@@ -17,6 +17,10 @@ from .drive import entries, uploads
 from .drive.audit import record_failure
 from .drive.cleanup import periodic
 from .routes import auth, users
+from .intelligence import routes as intelligence_routes
+from .intelligence.scheduler import periodic as intelligence_periodic
+from .intelligence.config import initialize as initialize_intelligence
+from .db import SessionLocal, lock_writes
 from .web import ok
 
 
@@ -45,10 +49,18 @@ OBJECT_ORIGIN = storage_origin()
 @asynccontextmanager
 async def lifespan(app):
     app.state.transfer_slots = asyncio.Semaphore(8)
+    with SessionLocal() as db:
+        lock_writes(db)
+        initialize_intelligence(db)
+        db.commit()
     worker = asyncio.create_task(periodic())
+    intelligence_worker = asyncio.create_task(intelligence_periodic())
     try:
         yield
     finally:
+        intelligence_worker.cancel()
+        with suppress(asyncio.CancelledError):
+            await intelligence_worker
         worker.cancel()
         with suppress(asyncio.CancelledError):
             await worker
@@ -63,6 +75,7 @@ app = FastAPI(
 )
 app.include_router(auth.router)
 app.include_router(users.router)
+app.include_router(intelligence_routes.router)
 for module in (drive_admin, entries, uploads):
     app.include_router(module.router)
 
@@ -133,7 +146,7 @@ async def secure_requests(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Content-Security-Policy"] = (
-        f"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{OBJECT_ORIGIN}; media-src 'self'{OBJECT_ORIGIN}; font-src 'self'; connect-src 'self'{OBJECT_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        f"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://upload.wikimedia.org https://s3-us-west-2.amazonaws.com https://static.sportsdata.io{OBJECT_ORIGIN}; media-src 'self'{OBJECT_ORIGIN}; font-src 'self'; connect-src 'self'{OBJECT_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     )
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"

@@ -23,6 +23,8 @@ app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 @app.get("/storage")
 @app.get("/logs")
 @app.get("/profile")
+@app.get("/intelligence/admin")
+@app.get("/intelligence/games/{game_id}")
 def frontend():
     return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 

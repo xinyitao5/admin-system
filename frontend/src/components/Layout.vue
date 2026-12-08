@@ -77,6 +77,22 @@ async function logout() {
         </button>
       </div>
       <div class="side-body">
+        <nav style="margin-bottom: 20px">
+          <RouterLink to="/" title="美国市场每日热点" @click="drawer = false"
+            ><Layers3 :size="18" /><span v-if="!compact"
+              >美国市场每日热点</span
+            ></RouterLink
+          >
+          <RouterLink
+            v-if="auth.user.role === 'admin'"
+            to="/intelligence/admin"
+            title="美国市场热点管理"
+            @click="drawer = false"
+            ><Layers3 :size="18" /><span v-if="!compact"
+              >美国市场热点管理</span
+            ></RouterLink
+          >
+        </nav>
         <template
           v-for="section in [
             { name: '云端文件', menus: driveMenus },
@@ -111,9 +127,8 @@ async function logout() {
       <div class="side-foot">
         <div class="avatar">{{ auth.user.nickname.slice(0, 1) }}</div>
         <div v-if="!compact" class="user-caption">
-          <b>{{ auth.user.nickname }}</b><small>{{
-            roleLabel(auth.user.role)
-          }}</small>
+          <b>{{ auth.user.nickname }}</b
+          ><small>{{ roleLabel(auth.user.role) }}</small>
         </div>
         <button
           v-if="!compact"

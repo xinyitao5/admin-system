@@ -1,5 +1,11 @@
 # 项目架构与技术决策
 
+## 美国市场每日热点模块
+
+`backend/app/intelligence` 包含统一采集适配器、标准化观测模型、中文分析、持久队列和认证路由。Alembic 0003 新建12张业务/任务表，不改账号与云盘结构。原有应用生命周期同时管理云盘清理与热点调度；数据库写锁配合可恢复租约，网络请求不占用请求事务。源环境密钥不进入数据库、前端或日志。
+
+Vue 首页 `/` 接入原 Layout，并新增管理和赛事详情页。保留原有登录落地、菜单和业务路由；新增首页入口供所有登录用户阅读，来源与任务修改继续使用原管理员依赖。适配器返回统一 Batch/Item，新增合法数据源时扩展 COLLECTORS 即可。Google RSS 已真实入库，其他来源当前完成适配与隔离测试，实际授权待配置。完整说明见 [热点运维文档](docs/US_MARKET_INTELLIGENCE.md)。
+
 ## V1.1 云盘架构
 
 新增 drive 模块复用现有用户、Session、CSRF 和写事务。Alembic 0002 新建八张云盘元数据表。权限计算位于 policy.py，二进制数据交给 storage.py。浏览器界面接入原布局和路由守卫。设计、访问控制和运行限制见 [云盘说明](docs/DRIVE.md)。下文记录 V1.0 基础架构。
@@ -17,7 +23,7 @@
 | `backend/app/main.py`、`web.py` | 应用装配、请求来源检查、安全响应头、响应格式 |
 | `backend/app/security.py`、`routes` | 会话、权限、尝试次数、账号管理与密码操作 |
 | `backend/app/db.py`、`models.py`、`schemas.py` | 连接、事务、数据模型与输入验证 |
-| `backend/migrations` | 数据库版本，当前为 0001 |
+| `backend/migrations` | 数据库版本，当前为 0003；认证、云盘、美国市场热点 |
 | `backend/app/preview.py` | 同源提供生产构建产物，支持直接进入前端路由 |
 | `scripts/init_admin.py` | 有终端权限的操作者一次性初始化管理员 |
 | `database`、`tests` | 本地数据库存放目录、独立端到端验收 |

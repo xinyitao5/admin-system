@@ -19,14 +19,26 @@ export const router = createRouter({
           meta: { title: m.title },
           component: () => import("./views/Drive.vue"),
         })),
-        ...adminMenus
-          .slice(1)
-          .map((m) => ({
-            path: m.path,
-            meta: { title: m.title, admin: true },
-            component: () => import("./views/DriveAdmin.vue"),
-          })),
-        { path: "", redirect: "/users" },
+        ...adminMenus.slice(1).map((m) => ({
+          path: m.path,
+          meta: { title: m.title, admin: true },
+          component: () => import("./views/DriveAdmin.vue"),
+        })),
+        {
+          path: "",
+          meta: { title: "美国市场每日热点" },
+          component: () => import("./views/Intelligence.vue"),
+        },
+        {
+          path: "intelligence/admin",
+          meta: { title: "美国市场热点管理", admin: true },
+          component: () => import("./views/IntelligenceAdmin.vue"),
+        },
+        {
+          path: "intelligence/games/:id",
+          meta: { title: "赛事详情" },
+          component: () => import("./views/IntelligenceGame.vue"),
+        },
         {
           path: "users",
           meta: { title: "用户管理", admin: true },
