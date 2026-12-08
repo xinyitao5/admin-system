@@ -54,6 +54,7 @@ def identity(request: Request, db: Database):
         request.headers.get("x-csrf-token", "").encode(), csrf(raw).encode()
     ):
         raise HTTPException(403, "请求验证失败，请刷新页面")
+    request.state.user_id = user.id
     return user
 
 

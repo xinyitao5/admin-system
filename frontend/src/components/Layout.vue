@@ -10,10 +10,9 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-
   X,
 } from "lucide-vue-next";
-import {driveMenus,adminMenus} from "../drive/shared";
+import { driveMenus, adminMenus } from "../drive/shared";
 import Brand from "./Brand.vue";
 import ServiceState from "./ServiceState.vue";
 import { messageOf } from "../api";
@@ -78,10 +77,30 @@ async function logout() {
         </button>
       </div>
       <div class="side-body">
-        <template v-for="section in [{name:'云端文件',menus:driveMenus},...(auth.user.role==='admin'?[{name:'系统管理',menus:adminMenus}]:[])]" :key="section.name">
-          <p v-if="!compact" class="nav-heading">{{section.name}}</p>
-          <nav><RouterLink v-for="item in section.menus" :key="item.path" :to="'/'+item.path" :title="item.title" @click="drawer=false"><component :is="item.icon" :size="18"/><span v-if="!compact">{{item.title}}</span></RouterLink></nav>
-        </template><nav>
+        <template
+          v-for="section in [
+            { name: '云端文件', menus: driveMenus },
+            ...(auth.user.role === 'admin'
+              ? [{ name: '系统管理', menus: adminMenus }]
+              : []),
+          ]"
+          :key="section.name"
+        >
+          <p v-if="!compact" class="nav-heading">{{ section.name }}</p>
+          <nav>
+            <RouterLink
+              v-for="item in section.menus"
+              :key="item.path"
+              :to="'/' + item.path"
+              :title="item.title"
+              @click="drawer = false"
+              ><component :is="item.icon" :size="18" /><span v-if="!compact">{{
+                item.title
+              }}</span></RouterLink
+            >
+          </nav>
+        </template>
+        <nav>
           <RouterLink to="/profile" title="个人中心" @click="drawer = false"
             ><CircleUserRound :size="18" /><span v-if="!compact"
               >个人中心</span
@@ -92,8 +111,9 @@ async function logout() {
       <div class="side-foot">
         <div class="avatar">{{ auth.user.nickname.slice(0, 1) }}</div>
         <div v-if="!compact" class="user-caption">
-          <b>{{ auth.user.nickname }}</b
-          ><small>{{ roleLabel(auth.user.role) }}</small>
+          <b>{{ auth.user.nickname }}</b><small>{{
+            roleLabel(auth.user.role)
+          }}</small>
         </div>
         <button
           v-if="!compact"

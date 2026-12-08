@@ -1,3 +1,9 @@
+import asyncio
+import logging
+import os
+from contextlib import asynccontextmanager, suppress
+from urllib.parse import urlsplit
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -6,26 +12,59 @@ from starlette.exceptions import HTTPException
 
 from .config import ORIGINS
 from .db import engine
+from .drive import admin as drive_admin
+from .drive import entries, uploads
+from .drive.audit import record_failure
+from .drive.cleanup import periodic
 from .routes import auth, users
 from .web import ok
 
-import asyncio
-from contextlib import asynccontextmanager, suppress
-from .drive import admin as drive_admin, entries, uploads
-from .drive.cleanup import periodic
+
+def storage_origin():
+    value = os.getenv("S3_BROWSER_ORIGIN", "")
+    if not value:
+        return ""
+    url = urlsplit(value)
+    if (
+        url.scheme not in {"https", "http"}
+        or not url.hostname
+        or url.username
+        or url.password
+        or url.path not in ("", "/")
+        or url.query
+        or url.fragment
+        or any(c.isspace() for c in value)
+    ):
+        raise ValueError("S3_BROWSER_ORIGIN 必须是对象存储的源地址")
+    return " " + url.scheme + "://" + url.netloc
+
+
+OBJECT_ORIGIN = storage_origin()
+
 
 @asynccontextmanager
 async def lifespan(app):
-    worker=asyncio.create_task(periodic())
-    try: yield
+    app.state.transfer_slots = asyncio.Semaphore(8)
+    worker = asyncio.create_task(periodic())
+    try:
+        yield
     finally:
         worker.cancel()
-        with suppress(asyncio.CancelledError): await worker
+        with suppress(asyncio.CancelledError):
+            await worker
 
-app = FastAPI(lifespan=lifespan,title="后台管理系统", docs_url=None, redoc_url=None, openapi_url=None)
+
+app = FastAPI(
+    lifespan=lifespan,
+    title="后台管理系统",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 app.include_router(auth.router)
 app.include_router(users.router)
-for module in (drive_admin, entries, uploads): app.include_router(module.router)
+for module in (drive_admin, entries, uploads):
+    app.include_router(module.router)
 
 
 def error(status, message):
@@ -63,12 +102,38 @@ async def secure_requests(request: Request, call_next):
             "x-requested-with"
         ) != "admin-system":
             return error(403, "请求来源验证失败")
-    response = await call_next(request)
+    costly = request.url.path == "/api/drive/archive" or (
+        request.url.path.startswith("/api/drive/tasks/")
+        and (request.method == "PUT" or request.url.path.endswith("/finish"))
+    )
+    if costly:
+        slots = request.app.state.transfer_slots
+        if slots.locked():
+            return error(429, "传输繁忙，请稍后重试")
+        async with slots:
+            response = await call_next(request)
+    else:
+        response = await call_next(request)
+    if (
+        request.url.path.startswith("/api/drive/")
+        and response.status_code >= 400
+        and getattr(request.state, "user_id", None)
+    ):
+        try:
+            await asyncio.to_thread(
+                record_failure,
+                request.state.user_id,
+                request.url.path,
+                request.client.host,
+                response.status_code,
+            )
+        except Exception:
+            logging.exception("文件操作失败日志写入异常")
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        f"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:{OBJECT_ORIGIN}; media-src 'self'{OBJECT_ORIGIN}; font-src 'self'; connect-src 'self'{OBJECT_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     )
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"

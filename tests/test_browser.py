@@ -130,3 +130,48 @@ def test_invite_recovery_after_refresh(live, browser):
     page.get_by_role("button", name="设置密码并进入后台").click()
     expect(page.get_by_role("heading", name="用户管理")).to_be_visible()
     page.close()
+
+
+def test_shared_drive_ui(live, browser, tmp_path):
+    base, setup, password = live
+    page = browser.new_page(viewport={"width": 1280, "height": 850})
+    page.goto(base + setup)
+    page.get_by_placeholder("请输入 6–128 位密码").fill(password)
+    page.get_by_placeholder("请再次输入密码").fill(password)
+    page.get_by_role("button", name="设置密码并进入后台").click()
+    page.get_by_role("link", name="全部文件").click()
+    page.get_by_role("button", name="新建文件夹").click()
+    box = page.get_by_role("dialog")
+    box.get_by_role("textbox").fill("产品资料")
+    box.get_by_role("button", name="确定").click()
+    page.get_by_role("button", name="产品资料", exact=True).click()
+    upload = page.locator("input[type=file]:not([webkitdirectory])")
+    item = {
+        "name": "工作说明.txt",
+        "mimeType": "text/plain",
+        "buffer": "云盘验收".encode(),
+    }
+    upload.set_input_files(item)
+    expect(page.get_by_role("link", name="下载", exact=True)).to_be_visible()
+    upload.set_input_files(item)
+    page.get_by_role("button", name="保留两个").click()
+    expect(
+        page.get_by_role("button", name="工作说明 (2).txt", exact=True)
+    ).to_be_visible()
+    page.get_by_role("button", name="切换视图").click()
+    expect(page.locator(".drive-grid")).to_be_visible()
+    for path, title in [
+        ("groups", "用户组管理"),
+        ("permissions", "文件夹权限"),
+        ("storage", "存储管理"),
+        ("logs", "操作日志"),
+        ("recent", "最近访问"),
+        ("trash", "回收站"),
+    ]:
+        page.get_by_role("link", name=title, exact=True).click()
+        expect(page.get_by_role("heading", name=title, exact=True)).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(base + "/files")
+    expect(page.get_by_role("button", name="产品资料", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.close()

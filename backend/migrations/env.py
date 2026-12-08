@@ -1,8 +1,8 @@
 from alembic import context
 
 from backend.app import models  # noqa: F401 — 加载所有认证表
-from backend.app.drive import models as drive_models  # noqa: F401
 from backend.app.db import Base, engine
+from backend.app.drive import models as drive_models  # noqa: F401
 
 with engine.connect() as connection:
     context.configure(

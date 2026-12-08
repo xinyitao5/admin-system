@@ -17,6 +17,8 @@ def installation(tmp_path):
         **os.environ,
         "DATABASE_URL": f"sqlite:///{tmp_path / 'test.sqlite3'}",
         "COOKIE_SECURE": "false",
+        "DRIVE_ROOT": str(tmp_path / "objects"),
+        "DRIVE_PROVIDER": "local",
         "APP_ORIGINS": "http://127.0.0.1:38117,http://testserver",
     }
     subprocess.run(
