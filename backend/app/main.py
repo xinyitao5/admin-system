@@ -22,6 +22,7 @@ from .intelligence.scheduler import periodic as intelligence_periodic
 from .intelligence.config import initialize as initialize_intelligence
 from .db import SessionLocal, lock_writes
 from .web import ok
+from .reporting import routes as reporting_routes
 
 
 def storage_origin():
@@ -76,6 +77,7 @@ app = FastAPI(
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(intelligence_routes.router)
+app.include_router(reporting_routes.router)
 for module in (drive_admin, entries, uploads):
     app.include_router(module.router)
 

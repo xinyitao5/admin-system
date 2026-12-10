@@ -78,6 +78,14 @@ async function logout() {
       </div>
       <div class="side-body">
         <nav style="margin-bottom: 20px">
+          <RouterLink
+            to="/reporting"
+            title="运营数据填报"
+            @click="drawer = false"
+            ><Layers3 :size="18" /><span v-if="!compact"
+              >运营数据填报</span
+            ></RouterLink
+          >
           <RouterLink to="/" title="美国市场每日热点" @click="drawer = false"
             ><Layers3 :size="18" /><span v-if="!compact"
               >美国市场每日热点</span

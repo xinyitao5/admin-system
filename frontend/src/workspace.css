@@ -43,6 +43,8 @@ aside {
   font-size: 17px;
 }
 .side-body {
+  min-height: 0;
+  overflow-y: auto;
   padding: 25px 13px;
   flex: 1;
 }

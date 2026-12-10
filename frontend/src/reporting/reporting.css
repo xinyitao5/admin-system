@@ -1,0 +1,428 @@
+.reporting {
+  --rp-line: var(--el-border-color, #343d4d);
+  --rp-panel: var(--el-bg-color, #171c24);
+  --rp-muted: var(--el-text-color-secondary, #99a8bc);
+  color: var(--el-text-color-primary, #dfe8f6);
+  max-width: 1580px;
+  margin: auto;
+}
+.reporting h1 {
+  font-size: 27px;
+  letter-spacing: -0.04em;
+  margin: 0 0 9px;
+}
+.reporting h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.reporting p {
+  line-height: 1.7;
+}
+.rp-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.rp-heading p,
+.rp-muted {
+  color: var(--rp-muted);
+  font-size: 12px;
+}
+.rp-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.rp-panel,
+.rp-card {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-line);
+  border-radius: 11px;
+  padding: 20px;
+  margin-bottom: 18px;
+  min-width: 0;
+}
+.rp-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.rp-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.2fr) minmax(150px, 0.8fr) minmax(
+      140px,
+      1fr
+    ) auto;
+  gap: 16px;
+  align-items: end;
+}
+.rp-field {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--el-text-color-regular, #c1cad8);
+}
+.rp-field input:not([type="checkbox"]),
+.rp-field select,
+.rp-field textarea {
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--el-text-color-primary, #e5edfa);
+  background: var(--el-fill-color-blank, #111824);
+  border: 1px solid var(--rp-line, var(--el-border-color, #343d4d));
+  border-radius: 7px;
+  color-scheme: dark;
+}
+.rp-field input:focus,
+.rp-field select:focus,
+.rp-field textarea:focus {
+  outline: 2px solid var(--el-color-primary, #5689ff);
+  outline-offset: 1px;
+}
+.reporting button.rp-button,
+.rp-dialog button.rp-button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--el-border-color, #343d4d);
+  background: var(--el-fill-color-blank, #141c29);
+  color: var(--el-text-color-primary, #e5edfa);
+  border-radius: 7px;
+  padding: 9px 13px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.reporting button.rp-primary,
+.rp-dialog button.rp-primary {
+  background: var(--el-color-primary, #5689ff);
+  border-color: var(--el-color-primary, #5689ff);
+  color: #fff;
+}
+.reporting button:disabled,
+.rp-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.reporting .rp-link,
+.rp-dialog .rp-link {
+  border: 0;
+  background: none;
+  color: var(--el-color-primary, #80a9ff);
+  padding: 3px 5px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rp-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+.rp-card {
+  padding: 18px;
+}
+.rp-card small {
+  color: var(--rp-muted);
+  font-size: 11px;
+}
+.rp-stat-value {
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.rp-card.rp-profit {
+  border-color: #365d51;
+  background:
+    linear-gradient(130deg, rgba(53, 140, 111, 0.08), transparent),
+    var(--rp-panel);
+}
+.rp-gain {
+  color: #69d6ae !important;
+}
+.rp-loss {
+  color: #f49a9f !important;
+}
+.rp-tabs {
+  display: flex;
+  gap: 21px;
+  border-bottom: 1px solid var(--rp-line);
+  margin: 6px 0 20px;
+  overflow-x: auto;
+}
+.rp-tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 11px 0;
+  color: var(--rp-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.rp-tabs button.active {
+  color: var(--el-color-primary, #80a9ff);
+  border-bottom-color: var(--el-color-primary, #5689ff);
+}
+.rp-table-scroll {
+  overflow-x: auto;
+}
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.rp-table th {
+  background: var(--el-fill-color-light, #1b2534);
+  color: var(--rp-muted);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--rp-line);
+}
+.rp-table td {
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--rp-line);
+}
+.rp-table th:first-child,
+.rp-table td:first-child {
+  text-align: left;
+}
+.rp-table th:last-child,
+.rp-table td:last-child {
+  text-align: left;
+}
+.rp-table tbody tr.rp-today {
+  background: rgba(86, 137, 255, 0.07);
+}
+.rp-table tfoot td {
+  background: rgba(86, 137, 255, 0.09);
+  font-weight: 600;
+  border: 0;
+}
+.rp-table td.wrap {
+  white-space: normal;
+  min-width: 180px;
+  max-width: 350px;
+  overflow-wrap: anywhere;
+}
+.rp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #9ebffb;
+  background: rgba(86, 137, 255, 0.1);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.rp-status {
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.rp-status:before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.rp-pending {
+  color: #e5b86d;
+}
+.rp-quiet {
+  color: var(--rp-muted);
+}
+.rp-today-tag {
+  font-size: 10px;
+  margin-left: 6px;
+  color: #97b9ff;
+}
+.rp-scope {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--rp-muted);
+}
+.rp-empty {
+  text-align: center;
+  color: var(--rp-muted);
+  padding: 35px 16px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.rp-error {
+  background: rgba(160, 70, 50, 0.12);
+  border: 1px solid #77554b;
+  padding: 12px 16px;
+  border-radius: 8px;
+  color: #edb5a9;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+.rp-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+.rp-full {
+  grid-column: 1/-1;
+}
+.rp-help {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--el-text-color-secondary, #99a8bc);
+}
+.rp-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px;
+  background: rgba(86, 137, 255, 0.09);
+  border-radius: 7px;
+  flex-wrap: wrap;
+}
+.rp-preview strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.rp-dialog {
+  max-width: calc(100vw - 24px);
+}
+.rp-dialog .rp-field {
+  color: var(--el-text-color-regular);
+}
+.rp-member-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px 0;
+}
+.rp-member-list label {
+  font-size: 12px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.rp-audit {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 480px;
+  overflow: auto;
+  font-size: 12px;
+  padding: 14px;
+  background: var(--el-fill-color-light);
+}
+.rp-mini-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+}
+.rp-rule-list {
+  display: grid;
+  gap: 13px;
+}
+.rp-rule {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--rp-line);
+  padding: 10px 0;
+}
+.rp-rule strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.rp-rule p {
+  margin: 0;
+  font-size: 12px;
+}
+.rp-partial {
+  color: #e5b86d;
+  font-size: 11px;
+}
+.rp-footer-note {
+  color: var(--rp-muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+.rp-member-state {
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: rgba(145, 161, 188, 0.12);
+}
+@media (max-width: 1200px) {
+  .rp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .rp-heading h1 {
+    font-size: 23px;
+  }
+  .rp-filters {
+    grid-template-columns: 1fr 1fr;
+    gap: 13px;
+  }
+  .rp-mini-grid,
+  .rp-form {
+    grid-template-columns: 1fr;
+  }
+  .rp-full {
+    grid-column: auto;
+  }
+  .rp-panel {
+    padding: 15px;
+  }
+  .rp-card {
+    padding: 14px;
+  }
+  .rp-stat-value {
+    font-size: 23px;
+  }
+  .rp-member-list {
+    grid-template-columns: 1fr;
+  }
+  .rp-filters label:first-child {
+    grid-column: 1/-1;
+  }
+  .rp-dialog .rp-field input,
+  .rp-dialog .rp-field select,
+  .reporting .rp-field input,
+  .reporting .rp-field select {
+    font-size: 16px;
+  }
+  .rp-table-scroll {
+    max-width: 100%;
+  }
+}

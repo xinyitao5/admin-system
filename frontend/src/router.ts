@@ -14,6 +14,16 @@ export const router = createRouter({
       path: "/",
       component: () => import("./components/Layout.vue"),
       children: [
+        {
+          path: "reporting",
+          meta: { title: "运营数据填报" },
+          component: () => import("./views/Reporting.vue"),
+        },
+        {
+          path: "reporting/admin",
+          meta: { title: "运营填报管理", admin: true },
+          component: () => import("./views/Reporting.vue"),
+        },
         ...driveMenus.map((m) => ({
           path: m.path,
           meta: { title: m.title },
