@@ -5,13 +5,21 @@ import asyncio
 import sys
 
 from backend.app.db import SessionLocal, lock_writes
-from backend.app.intelligence.config import initialize, market_date, missing
+from backend.app.intelligence.config import (
+    ACTIVE_SOURCES,
+    initialize,
+    market_date,
+    missing,
+)
 from backend.app.intelligence.providers import COLLECTORS, FeedError, Gateway
 from backend.app.intelligence.scheduler import enqueue, tick
 from backend.app.models import now
 
 
 async def check(source):
+    if source not in ACTIVE_SOURCES or source not in COLLECTORS:
+        print("该来源已移除或不支持连接检查")
+        return 2
     required = missing(source)
     if required:
         print("尚未接入，需要服务器配置：" + "、".join(required))
@@ -37,7 +45,7 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument(
         "--check",
-        choices=list(COLLECTORS),
+        choices=[source for source in ACTIVE_SOURCES if source in COLLECTORS],
         help="实际请求数据源；可能消耗该来源配额，只输出条数，不写业务表",
     )
     group.add_argument(

@@ -76,6 +76,7 @@ DEFAULTS = {
     "categories": CATEGORIES,
     "ai_max_output_tokens": 8000,
 }
+ACTIVE_SOURCES = ("google_trends", "openai")
 
 
 def stamp(value):
@@ -89,7 +90,7 @@ def market_date():
 def initialize(db):
     if not db.get(Settings, 1):
         db.add(Settings(id=1, payload=DEFAULTS.copy()))
-    for key in SOURCES:
+    for key in ACTIVE_SOURCES:
         if not db.get(Source, key):
             db.add(
                 Source(
@@ -161,4 +162,4 @@ def source_view(row, private=False):
 
 def settings(db):
     row = db.get(Settings, 1)
-    return {**DEFAULTS, **(row.payload if row else {})}
+    return {**DEFAULTS, **(row.payload if row else {}), "live_enabled": False}

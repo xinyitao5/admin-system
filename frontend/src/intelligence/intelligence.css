@@ -86,40 +86,57 @@
 .intel-filters {
   margin: 20px 0;
 }
-.intel-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-bottom: 24px;
+.intel-daily {
+  max-width: 1440px;
 }
-.intel-source {
-  border: 1px solid var(--intel-border);
-  border-radius: 8px;
-  background: var(--theme-surface, #141b25);
-  padding: 8px 12px;
-  font-size: 11px;
-  display: flex;
-  gap: 8px;
+.intel-daily .intel-heading {
+  margin-bottom: 12px;
   align-items: center;
 }
-.intel-source i {
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: var(--theme-muted, #768497);
+.intel-daily-filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
 }
-.intel-source.ready i {
-  background: var(--theme-positive, #4bd5a7);
-}
-.intel-source.error i,
-.intel-source.partial i {
-  background: var(--theme-warn, #f4ba63);
-}
-.intel-overview {
+.intel-daily-grid {
   display: grid;
-  grid-template-columns: 1.1fr 1fr 1fr 1.3fr;
-  gap: 16px;
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr);
+  gap: 20px;
   align-items: start;
+}
+.intel-daily-panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.intel-panel .intel-daily-panel-heading h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.intel-daily-panel-heading a {
+  font-size: 12px;
+}
+.intel-daily-meta {
+  margin: 0 0 12px;
+}
+.intel-daily-ranking {
+  margin: 12px 0;
+}
+.intel-daily-ranking .keyword {
+  overflow-wrap: anywhere;
+}
+.intel-daily-ranking .keyword small {
+  margin-top: 3px;
+}
+.intel-daily-report {
+  scroll-margin-top: 84px;
+}
+.intel-daily-report .intel-empty {
+  margin-top: 16px;
 }
 .intel-panel {
   background: var(--intel-panel);
@@ -189,24 +206,6 @@
   color: var(--theme-accent, #bfd4ff);
   text-decoration: underline;
 }
-.intel-tabs {
-  display: flex;
-  gap: 6px;
-  overflow: auto;
-  border-bottom: 1px solid var(--intel-border);
-  padding-bottom: 12px;
-  margin: 26px 0 20px;
-}
-.intel-tabs button {
-  white-space: nowrap;
-  border: 0;
-  background: transparent;
-  color: var(--theme-muted, #9aaac1);
-}
-.intel-tabs button.active {
-  background: var(--theme-accent-fill, #25385b);
-  color: var(--theme-accent, #b6ceff);
-}
 .intel-table-wrap {
   overflow: auto;
 }
@@ -243,45 +242,6 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
-.intel-games {
-  display: grid;
-  gap: 9px;
-}
-.intel-game {
-  display: block !important;
-  border: 1px solid var(--theme-border, #303c50);
-  background: var(--theme-surface, #121a27);
-  padding: 13px;
-  border-radius: 9px;
-  color: var(--theme-ink, #dce7f8) !important;
-}
-.intel-game:hover {
-  text-decoration: none !important;
-  border-color: var(--theme-accent-border, #5882c9);
-}
-.intel-game > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px 0;
-}
-.intel-game strong {
-  font: 600 22px monospace;
-}
-.intel-game b {
-  font-size: 13px;
-}
-.intel-game-head span {
-  font-size: 10px;
-  color: var(--theme-secondary, #aebcd1);
-}
-.intel-game-head small {
-  font-size: 10px;
-}
-.intel-live {
-  color: var(--theme-positive, #53dcaa) !important;
-}
 .intel-badge {
   font-size: 10px;
   border: 1px solid var(--theme-accent-border, #4866a0);
@@ -296,16 +256,114 @@
   border-color: var(--theme-border, #465064);
   background: var(--theme-fill, #273040);
 }
-.intel-claim {
-  border-left: 2px solid var(--theme-accent-border, #4365a0);
-  padding-left: 13px;
-  margin: 15px 0;
+.intel-report {
+  max-width: 760px;
 }
-.intel-claim p {
-  font-size: 13px;
-  margin: 8px 0;
+.intel-brief-section {
+  border-top: 1px solid var(--intel-border);
+  padding: 18px 0 20px;
+}
+.intel-brief-section h3 {
+  margin: 0 0 12px;
+  font-size: clamp(17px, 1.5vw, 21px);
+}
+.intel-brief-claims {
+  display: grid;
+  gap: 12px;
+  padding-left: 21px;
+  margin: 0;
+}
+.intel-brief-claims p {
+  font-size: 14px;
+  margin: 0 0 5px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.intel-brief-claims .muted {
+  display: inline-block;
+  margin-bottom: 4px;
+}
+.intel-match-brief {
+  background: var(--theme-fill);
+  border: 1px solid var(--intel-border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.intel-match-logos {
+  display: flex;
+  gap: 8px;
+}
+.intel-match-logos img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border: 1px solid var(--intel-border);
+  border-radius: 8px;
+  object-fit: contain;
+  background: var(--intel-panel);
+}
+.intel-match-brief h4 {
+  font-size: clamp(17px, 1.8vw, 23px);
+  margin: 9px 0;
+  line-height: 1.4;
+}
+.intel-match-brief h4 a {
+  color: inherit;
+}
+.intel-match-status {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.intel-match-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.intel-match-brief dl {
+  margin: 14px 0;
+  font-size: 13px;
+}
+.intel-match-brief dl > div {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.intel-match-brief dt {
+  color: var(--intel-muted);
+}
+.intel-match-brief dd {
+  margin: 0;
+}
+.intel-match-brief small a {
+  margin-left: 8px;
+}
+.intel-schedule-heading {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.intel-brief-schedule td.wrap {
+  min-width: 128px;
+}
+.intel-report-evidence {
+  border-top: 1px solid var(--intel-border);
+  padding-top: 12px;
+  margin: 12px 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.intel-report-evidence summary {
+  cursor: pointer;
+  color: var(--theme-accent);
+}
+.intel-report-evidence li {
+  margin: 10px 0;
+}
+.intel-report-evidence small {
+  display: block;
 }
 .intel-keywords {
   display: flex;
@@ -325,44 +383,7 @@
   flex-wrap: wrap;
   font-size: 11px;
   margin-top: 8px;
-}
-.intel-spark {
-  width: 120px;
-  height: 36px;
-  display: block;
-}
-.intel-team {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.intel-team img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-}
-.intel-team .initial {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: var(--theme-accent-fill, #30415f);
-  font-size: 10px;
-}
-.intel-news {
-  display: grid;
-  gap: 12px;
-  padding: 0;
-  list-style: none;
-}
-.intel-news li {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--theme-border, #2b3545);
-}
-.intel-news small {
-  display: block;
-  margin-top: 6px;
+  overflow-wrap: anywhere;
 }
 .intel-error {
   background: var(--theme-warn-fill, #3a2824);
@@ -415,54 +436,23 @@
 .intel-history button {
   font-size: 12px;
 }
-.intel-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(140px, 1fr));
-  gap: 10px;
-  overflow: auto;
-}
-.intel-calendar > div {
-  min-width: 140px;
-}
-.intel-calendar h3 {
-  font: 12px monospace;
-  color: var(--theme-secondary, #a6b9d8);
-}
-.intel-calendar .intel-game {
-  padding: 9px;
-}
-.intel-calendar small {
-  font-size: 10px;
-}
-.intel-subtitle {
-  font-size: 12px;
-  color: var(--theme-muted, #8499b9);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.intel-count {
-  font-size: 24px;
-  font-weight: 600;
-  color: var(--theme-accent, #bcd3ff);
-}
 .intel-status-line {
   font-size: 12px;
   padding-top: 8px;
   color: var(--theme-muted, #91a3bd);
 }
-@media (min-width: 1500px) {
-  .intel-overview .intel-panel {
-    min-height: 390px;
-  }
-}
-@media (max-width: 1250px) {
-  .intel-overview {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 960px) {
+  .intel-daily-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 @media (max-width: 760px) {
   .intel-heading {
     flex-direction: column;
+  }
+  .intel-daily .intel-heading {
+    align-items: flex-start;
   }
   .intel-grid,
   .intel-form {
@@ -471,18 +461,11 @@
   .intel-panel {
     padding: 15px;
   }
-  .intel-overview {
-    grid-template-columns: 1fr;
-  }
   .intel-actions {
     width: 100%;
   }
   .intel-filters input {
     max-width: 100%;
-  }
-  .intel-source {
-    flex: 1;
-    min-width: 130px;
   }
   .intel-heading h1 {
     font-size: 23px;

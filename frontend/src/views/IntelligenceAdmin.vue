@@ -190,10 +190,7 @@ onUnmounted(() => {
         <code>OPENAI_MODEL</code> 配置。
       </p>
       <p class="intel-note">
-        Google Trends 使用美国地区公开 RSS，无需密钥；官方 Trends API
-        仍需申请访问，未假设可用。体育接口必须具有相应联赛的正式、未扰动数据授权，设置
-        <code>SPORTSDATAIO_PRODUCTION=true</code> 后才可采集。TikTok
-        普通账号授权不等于美国热门榜授权。
+        Google Trends 使用美国地区公开 RSS，无需密钥。OpenAI 使用已采集的资料生成日报。
       </p>
     </section>
     <div class="intel-grid">
@@ -266,25 +263,11 @@ onUnmounted(() => {
         ><label class="intel-field"
           ><span
             ><input type="checkbox" v-model="config.refresh_enabled" />
-            自动刷新搜索、新闻与普通数据</span
+            自动刷新 Google Trends</span
           ><small
             >每30分钟检查，按各数据源设置的最小间隔采集，不重复生成 AI
             日报。</small
           ></label
-        ><label class="intel-field"
-          ><span
-            ><input type="checkbox" v-model="config.live_enabled" />
-            比赛窗口内自动刷新比分</span
-          ><small
-            >有开赛前15分钟至开赛后8小时内的待赛或进行中比赛时刷新。</small
-          ></label
-        ><label class="intel-field"
-          >比分刷新间隔（秒）<input
-            type="number"
-            min="300"
-            max="3600"
-            required
-            v-model.number="config.live_seconds" /></label
         ><label class="intel-field"
           >AI 最大输出 Token<input
             type="number"

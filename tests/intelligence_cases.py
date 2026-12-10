@@ -306,7 +306,26 @@ async def ai():
     with SessionLocal() as db:
         lock_writes(db)
         db.get(Source, "openai").enabled = True
+        service.persist(
+            db,
+            "nfl",
+            [
+                Item(
+                    "games",
+                    "fixture-upcoming",
+                    DAY + timedelta(days=1),
+                    {
+                        "away": "TEST",
+                        "home": "FUTURE",
+                        "game_status": "Scheduled",
+                        "season": 2026,
+                    },
+                    {"league": "nfl"},
+                )
+            ],
+        )
         evidence = service.evidence_for(db, DAY)
+        assert any(e["external_id"] == "fixture-upcoming" for e in evidence)
         db.commit()
     ref = next(x["ref"] for x in evidence if x["kind"] == "topics")
     value = {
@@ -324,6 +343,7 @@ async def ai():
                                     for e in evidence
                                     if e.get("league")
                                     == ("nfl" if title == SECTIONS[2] else "nba")
+                                    and e["external_id"] != "fixture-upcoming"
                                 ),
                                 ref,
                             )
@@ -346,6 +366,7 @@ async def ai():
             self.calls += 1
             assert kwargs["body"]["store"] is False
             assert kwargs["body"]["text"]["format"]["strict"] is True
+            assert "最值得关注的比赛" in kwargs["body"]["instructions"]
             return {
                 "status": "completed",
                 "output": [
@@ -367,6 +388,21 @@ async def ai():
         raise AssertionError("应拒绝无证据数字")
     except FeedError:
         pass
+    search_only = copy.deepcopy(value)
+    search_only["sections"][2]["claims"][0].update(
+        text="搜索条目反映部分橄榄球关注，缺少赛况记录。", sources=[ref]
+    )
+    rss_evidence = copy.deepcopy(evidence)
+    next(e for e in rss_evidence if e["ref"] == ref)["news"] = [
+        {"title": "NFL fixture"}
+    ]
+    assert service.validate_report(search_only, rss_evidence, ["Technology"])
+    search_only["sections"][2]["claims"][0]["text"] = "搜索结果中的比分是20比19。"
+    try:
+        service.validate_report(search_only, rss_evidence, ["Technology"])
+        raise AssertionError("只有搜索证据时应拒绝赛事数字")
+    except FeedError:
+        pass
     forged["sections"][0]["claims"][0].update(text="无来源结论", sources=["missing:0"])
     try:
         service.validate_report(forged, evidence, ["Technology"])
@@ -385,7 +421,7 @@ async def unconfigured():
         os.environ.pop(name, None)
     with SessionLocal() as db:
         lock_writes(db)
-        row = db.get(Source, "nfl")
+        row = db.get(Source, "openai")
         row.enabled = True
         assert source_view(row)["status"] == "unconfigured"
         assert "env" not in source_view(row)
@@ -395,7 +431,7 @@ async def unconfigured():
         async def get(self, *args, **kwargs):
             raise AssertionError("缺少授权不得请求 API")
 
-    assert await service.collect_source(job(), "nfl", Never())
+    assert await service.generate_report(job(), Never())
     os.environ.update(
         OPENAI_API_KEY="fixture-not-a-real-key", OPENAI_MODEL="fixture-model"
     )
@@ -411,7 +447,7 @@ async def unconfigured():
         )  # 日报不会被当成每小时数据错误标记过期。
     with SessionLocal() as db:
         assert db.scalar(select(func.count()).select_from(Game)) == 0
-        assert db.get(Source, "nfl").last_success_at is None
+        assert db.get(Source, "nfl") is None
 
 
 async def social_history():
@@ -450,11 +486,23 @@ async def worker_success():
     with SessionLocal() as db:
         lock_writes(db)
         db.get(Settings, 1).payload = {"enabled": False}
+        for source in ("nba", "nfl", "youtube", "tiktok"):
+            db.add(
+                Source(
+                    id=source,
+                    enabled=True,
+                    options={},
+                    status="ready",
+                    message="旧配置",
+                )
+            )
         db.commit()
     current = job()
 
+    gateway = FixtureGateway()
+
     async def execute_fixture(value):
-        return await service.execute(value, FixtureGateway())
+        return await service.execute(value, gateway)
 
     scheduler.execute = execute_fixture
     await scheduler.tick()
@@ -462,7 +510,8 @@ async def worker_success():
         assert db.get(Job, current.id).status == "success"
         assert db.scalar(select(func.count()).select_from(Topic)) == 1
         assert db.get(Source, "google_trends").last_full_success_at is not None
-        assert db.scalar(select(func.count()).select_from(Log)) == 6
+        assert db.scalar(select(func.count()).select_from(Log)) == 2
+        assert len(gateway.calls) == 1 and "trends.google.com" in gateway.calls[0][0]
 
 
 async def worker_retry():
@@ -555,7 +604,7 @@ async def expired_and_retention():
 def live_plan():
     from backend.app.intelligence.models import Settings
 
-    utc = datetime.now(UTC)
+    utc = datetime.fromisoformat(f"{DAY}T03:00:00+00:00")
     with SessionLocal() as db:
         lock_writes(db)
         db.get(Settings, 1).payload = {
@@ -585,8 +634,12 @@ def live_plan():
         plan(db, utc)
         assert (
             db.scalar(select(func.count()).select_from(Job).where(Job.kind == "live"))
-            == 1
+            == 0
         )
+        legacy = enqueue(db, "live", DAY, "old-live-job")
+        assert claim(db, "fixture-worker") is None
+        assert legacy.status == "skipped"
+        assert db.scalar(select(Log)).message == "比分采集已移除，跳过旧任务"
         db.commit()
 
 

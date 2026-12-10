@@ -101,6 +101,19 @@ export interface Evidence {
   kind: string;
   data_date: string;
   collected_at: string;
+  id?: number;
+  league?: string;
+  key?: string;
+  logo?: string | null;
+  season?: number | string | null;
+  standing?: Stats | null;
+  home?: string | null;
+  away?: string | null;
+  home_score?: number | null;
+  away_score?: number | null;
+  game_status?: string;
+  starts_at?: string | null;
+  week?: number | null;
 }
 export interface Report {
   id: number;
@@ -174,6 +187,7 @@ export const labels: Record<string, string> = {
   queued: "排队中",
   running: "执行中",
   retry: "等待重试",
+  skipped: "已跳过",
   success: "已完成",
   failed: "失败",
   cached: "使用缓存",

@@ -25,6 +25,18 @@ def test_intelligence_desktop_and_mobile(live, installation, browser, tmp_path):
         page.get_by_role("heading", name="美国市场每日热点监控中心", exact=True)
     ).to_be_visible()
     expect(page.get_by_text("暂无搜索榜数据。", exact=False)).to_be_visible()
+    expect(
+        page.get_by_role("heading", name="今日美国热点 TOP 10", exact=True)
+    ).to_be_visible()
+    expect(
+        page.get_by_role("heading", name="AI 每日热点分析", exact=True)
+    ).to_be_visible()
+    expect(page.get_by_role("heading", name="NBA 今日赛事", exact=True)).to_have_count(
+        0
+    )
+    expect(page.get_by_role("heading", name="NFL 最新赛况", exact=True)).to_have_count(
+        0
+    )
     page.screenshot(
         path=tmp_path / "intelligence-desktop-unconfigured.png", full_page=True
     )
@@ -61,24 +73,35 @@ def test_intelligence_desktop_and_mobile(live, installation, browser, tmp_path):
     ).to_be_visible()
     # 独立临时库中的人工夹具；只验证渲染和导航，不充当实时数据。
     subprocess.run(
-        [sys.executable, "tests/intelligence_cases.py", "collectors"],
+        [sys.executable, "tests/intelligence_cases.py", "ai"],
         env=installation[0],
         cwd=ROOT,
         check=True,
     )
     page.goto(base + "/")
     expect(
-        page.get_by_role("link", name="Fixture Keyword ↗", exact=True)
+        page.locator(".intel-daily-ranking").get_by_role(
+            "link", name="Fixture Keyword ↗", exact=True
+        )
     ).to_be_visible()
-    page.get_by_role("button", name="NBA / NFL 赛事", exact=True).click()
     expect(
-        page.get_by_role("heading", name="球队与分区排名", exact=False)
+        page.get_by_role("heading", name="NFL 近期焦点比赛", exact=True)
     ).to_be_visible()
-    page.get_by_role("button", name="社交媒体", exact=True).click()
     expect(
-        page.get_by_role("link", name="测试夹具视频，非真实热门 ↗", exact=True)
+        page.get_by_role("heading", name="NBA 近期焦点比赛", exact=True)
     ).to_be_visible()
-    page.goto(base + "/intelligence/games/1")
+    nfl = page.locator(".intel-brief-section").filter(
+        has=page.get_by_role("heading", name="NFL 近期焦点比赛", exact=True)
+    )
+    matchup = nfl.locator(".intel-match-brief")
+    expect(matchup.get_by_text("美国东部时间", exact=True)).to_be_visible()
+    expect(matchup.get_by_text("新加坡时间", exact=True)).to_be_visible()
+    expect(
+        nfl.get_by_role("link", name="Fixture Team vs FUTURE", exact=True)
+    ).to_be_visible()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    matchup.get_by_role("link", name="Fixture Team vs FIX", exact=True).click()
     expect(
         page.get_by_role("heading", name="比赛详情与技术统计", exact=True)
     ).to_be_visible()

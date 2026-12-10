@@ -44,9 +44,8 @@ def test_intelligence_permissions_and_configuration(live):
         activate(admin, setup, password)
         data = admin.get("/api/intelligence/dashboard").json()["data"]
         assert data["topics"] == [] and data["games"] == [] and data["report"] is None
-        assert len(data["sources"]) == 6 and all(
-            "env" not in s for s in data["sources"]
-        )
+        assert [s["id"] for s in data["sources"]] == ["google_trends", "openai"]
+        assert all("env" not in s for s in data["sources"])
         settings = admin.get("/api/intelligence/admin").json()["data"]["settings"]
         assert (
             settings["daily_time"] == "08:00"
@@ -60,20 +59,27 @@ def test_intelligence_permissions_and_configuration(live):
         )
         assert (
             admin.put(
-                "/api/intelligence/sources/youtube",
+                "/api/intelligence/sources/openai",
                 json={"enabled": True, "api_key": "fixture-secret"},
             ).status_code
             == 422
         )
+        for removed in ("nba", "nfl", "youtube", "tiktok"):
+            assert (
+                admin.put(
+                    f"/api/intelligence/sources/{removed}", json={"enabled": True}
+                ).status_code
+                == 404
+            )
         assert (
             admin.put(
-                "/api/intelligence/sources/youtube", json={"enabled": True}
+                "/api/intelligence/sources/openai", json={"enabled": True}
             ).status_code
             == 200
         )
         configured = admin.get("/api/intelligence/admin").json()["data"]
         assert (
-            next(s for s in configured["sources"] if s["id"] == "youtube")["status"]
+            next(s for s in configured["sources"] if s["id"] == "openai")["status"]
             == "unconfigured"
         )
         first = admin.post("/api/intelligence/update").json()["data"]

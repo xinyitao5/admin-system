@@ -8,7 +8,15 @@ from sqlalchemy import func, select
 
 from ..security import CurrentUser, Database, admin
 from ..web import ok
-from .config import CATEGORIES, SOURCES, market_date, settings, source_view, stamp
+from .config import (
+    ACTIVE_SOURCES,
+    CATEGORIES,
+    SOURCES,
+    market_date,
+    settings,
+    source_view,
+    stamp,
+)
 from .models import (
     Game,
     Job,
@@ -207,7 +215,12 @@ def dashboard(
             "today": str(market_date()),
             "categories": settings(db)["categories"],
             "sources": [
-                source_view(s) for s in db.scalars(select(Source).order_by(Source.id))
+                source_view(s)
+                for s in db.scalars(
+                    select(Source)
+                    .where(Source.id.in_(ACTIVE_SOURCES))
+                    .order_by(Source.id)
+                )
             ],
             "topics": [observation(t) for t in topics],
             "games": [observation(g) for g in games],
@@ -260,7 +273,9 @@ def reports(
 
 @router.get("/admin", dependencies=[Depends(admin)])
 def management(db: Database):
-    rows = db.scalars(select(Source).order_by(Source.id))
+    rows = db.scalars(
+        select(Source).where(Source.id.in_(ACTIVE_SOURCES)).order_by(Source.id)
+    )
     return ok(
         {
             "settings": settings(db),
@@ -284,7 +299,7 @@ def management(db: Database):
 @router.put("/settings", dependencies=[Depends(admin)])
 def save_settings(data: SettingsInput, db: Database):
     row = db.get(Settings, 1) or Settings(id=1)
-    row.payload = data.model_dump()
+    row.payload = {**data.model_dump(), "live_enabled": False}
     db.add(row)
     db.commit()
     return ok(row.payload)
@@ -292,7 +307,7 @@ def save_settings(data: SettingsInput, db: Database):
 
 @router.put("/sources/{source_id}", dependencies=[Depends(admin)])
 def save_source(source_id: str, data: SourceInput, db: Database):
-    if source_id not in SOURCES:
+    if source_id not in ACTIVE_SOURCES:
         raise HTTPException(404)
     row = db.get(Source, source_id) or Source(id=source_id)
     row.enabled, row.options = (

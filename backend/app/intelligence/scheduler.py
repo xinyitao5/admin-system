@@ -12,7 +12,7 @@ from sqlalchemy import delete, select
 from ..db import SessionLocal, lock_writes
 from ..models import now
 from .config import initialize, market_date, settings
-from .models import Game, HttpCache, Job, Log, Report, Social
+from .models import HttpCache, Job, Log, Report, Social
 from .service import execute
 
 
@@ -51,25 +51,6 @@ def plan(db, utc=None):
             utc.astimezone(ZoneInfo("America/New_York")).date(),
             f"refresh:{slot}",
         )
-    if config["live_enabled"]:
-        # 有进行中或临近开赛的比赛时才轮询；最终赛果最多在结束后的窗口补采。
-        lower, upper = (
-            utc.replace(tzinfo=None) - timedelta(hours=8),
-            utc.replace(tzinfo=None) + timedelta(minutes=15),
-        )
-        games = db.scalars(select(Game).where(Game.starts_at.between(lower, upper)))
-        if any(
-            g.payload.get("game_status")
-            in {"InProgress", "Scheduled", "Suspended", "Delayed"}
-            for g in games
-        ):
-            slot = int(utc.timestamp()) // config["live_seconds"]
-            enqueue(
-                db,
-                "live",
-                utc.astimezone(ZoneInfo("America/New_York")).date(),
-                f"live:{slot}",
-            )
 
 
 def claim(db, owner):
@@ -85,6 +66,22 @@ def claim(db, owner):
     for row in stale:
         row.status = "retry" if row.attempts < 3 else "failed"
         row.available_at = t
+    for retired in db.scalars(
+        select(Job).where(Job.kind == "live", Job.status.in_(["queued", "retry"]))
+    ):
+        retired.status = "skipped"
+        retired.lease_until = None
+        db.add(
+            Log(
+                job_id=retired.id,
+                source="scheduler",
+                data_date=retired.data_date,
+                status="skipped",
+                message="比分采集已移除，跳过旧任务",
+                count=0,
+            )
+        )
+    db.flush()
     # 停机后不能把今天的滚动榜写成过去日期的真实快照。
     for expired in db.scalars(
         select(Job).where(
