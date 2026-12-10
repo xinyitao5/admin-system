@@ -37,6 +37,13 @@ class PolicyInput(Input):
     note: str = Field(default="", max_length=500)
 
 
+class ReportingSettingsInput(Input):
+    usd_to_cny: Decimal = Field(
+        gt=0, le=1000, max_digits=10, decimal_places=6, allow_inf_nan=False
+    )
+    version: int = Field(ge=0)
+
+
 class ReportInput(Input):
     version: int = Field(ge=0)
     revenue_usd: Money

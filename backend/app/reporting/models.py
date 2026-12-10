@@ -80,6 +80,19 @@ class Policy(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class ReportingSettings(Base):
+    __tablename__ = "reporting_settings"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="reporting_settings_singleton"),
+        CheckConstraint(
+            "usd_to_cny > 0 AND usd_to_cny <= 1000", name="reporting_cny_rate_range"
+        ),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    usd_to_cny: Mapped[Decimal] = mapped_column(Numeric(10, 6))
+    version: Mapped[int]
+
+
 class DailyReport(Base):
     __tablename__ = "operator_daily_reports"
     __table_args__ = (

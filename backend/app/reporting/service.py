@@ -24,11 +24,10 @@ def amount(cents):
 
 
 def fixed(value, places=CENT):
-    return (
-        str(value.quantize(places, rounding=ROUND_HALF_UP))
-        if value is not None
-        else None
-    )
+    if value is None:
+        return None
+    rounded = value.quantize(places, rounding=ROUND_HALF_UP)
+    return str(rounded if rounded else rounded.copy_abs())
 
 
 def select_policy(rows, project_id, operator_id, day):
@@ -75,12 +74,16 @@ def roi_for(db, project_id, operator_id, day):
     return None
 
 
+def estimated_profit(revenue, spend, roi):
+    if revenue == 0:
+        return -spend if spend else Decimal(0)
+    if roi is None:
+        return None
+    return (revenue - spend * roi).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
 def metrics(revenue, spend, orders, roi, checkout=None):
-    profit = (
-        (revenue / roi - spend).quantize(CENT, rounding=ROUND_HALF_UP)
-        if roi is not None
-        else None
-    )
+    profit = estimated_profit(revenue, spend, roi)
     return {
         "revenue_usd": fixed(revenue),
         "ad_spend_usd": fixed(spend),
@@ -126,28 +129,29 @@ def present(row):
     return result
 
 
-def summarize(rows):
+def summarize(rows, usd_to_cny=None):
     saved = [r for r in rows if r.status == "saved"]
     revenue = sum((amount(r.revenue_cents) for r in saved), Decimal(0))
     spend = sum((amount(r.ad_spend_cents) for r in saved), Decimal(0))
     orders = sum(r.orders for r in saved)
     checkout_complete = bool(saved) and all(r.checkout_count is not None for r in saved)
     checkout = sum(r.checkout_count for r in saved) if checkout_complete else None
-    known = [r for r in saved if r.roi_snapshot is not None]
-    profit = sum(
-        (
-            (
-                amount(r.revenue_cents) / r.roi_snapshot - amount(r.ad_spend_cents)
-            ).quantize(CENT, rounding=ROUND_HALF_UP)
-            for r in known
-        ),
-        Decimal(0),
-    )
+    estimates = [
+        estimated_profit(
+            amount(r.revenue_cents), amount(r.ad_spend_cents), r.roi_snapshot
+        )
+        for r in saved
+    ]
+    known = [estimate for estimate in estimates if estimate is not None]
+    profit = sum(known, Decimal(0))
+    profit_cny = profit * usd_to_cny if usd_to_cny is not None else None
     complete = bool(saved) and len(known) == len(saved)
     result = metrics(revenue, spend, orders, None, checkout)
     result.update(
         estimated_profit_usd=fixed(profit) if complete else None,
         estimated_profit_known_usd=fixed(profit) if known else None,
+        estimated_profit_cny=fixed(profit_cny) if complete else None,
+        estimated_profit_known_cny=fixed(profit_cny) if known else None,
         estimated_margin_percent=fixed(profit / revenue * 100)
         if complete and revenue
         else None,

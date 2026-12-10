@@ -18,6 +18,7 @@ import ServiceState from "./ServiceState.vue";
 import { messageOf } from "../api";
 import { useAuth } from "../stores/auth";
 import { roleLabel } from "../types";
+import { theme } from "../theme";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
@@ -158,11 +159,24 @@ async function logout() {
           /></button
         ><i></i>
         <div class="crumb">
-          <Layers3 :size="15" />工作台<ChevronRight :size="13" /><strong>{{
-            route.meta.title
-          }}</strong>
+          <span class="crumb-root">
+            <Layers3 :size="15" />工作台<ChevronRight :size="13" />
+          </span>
+          <strong>{{ route.meta.title }}</strong>
         </div>
-        <ServiceState />
+        <div class="work-header-actions">
+          <select
+            v-model="theme"
+            class="theme-picker"
+            aria-label="背景颜色"
+            title="背景颜色"
+          >
+            <option value="warm">温和白</option>
+            <option value="gray">浅灰</option>
+            <option value="dark">深色</option>
+          </select>
+          <ServiceState />
+        </div>
       </header>
       <main class="work-main"><RouterView /></main>
     </div>

@@ -2,9 +2,12 @@
   --rp-line: var(--el-border-color, #343d4d);
   --rp-panel: var(--el-bg-color, #171c24);
   --rp-muted: var(--el-text-color-secondary, #99a8bc);
+  background: var(--theme-page, #10151c);
+  border-radius: 14px;
   color: var(--el-text-color-primary, #dfe8f6);
   max-width: 1580px;
   margin: auto;
+  padding: clamp(12px, 2vw, 24px);
 }
 .reporting h1 {
   font-size: 27px;
@@ -80,7 +83,7 @@
   background: var(--el-fill-color-blank, #111824);
   border: 1px solid var(--rp-line, var(--el-border-color, #343d4d));
   border-radius: 7px;
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 .rp-field input:focus,
 .rp-field select:focus,
@@ -145,16 +148,16 @@
   overflow-wrap: anywhere;
 }
 .rp-card.rp-profit {
-  border-color: #365d51;
+  border-color: var(--theme-positive-border, #365d51);
   background:
     linear-gradient(130deg, rgba(53, 140, 111, 0.08), transparent),
     var(--rp-panel);
 }
 .rp-gain {
-  color: #69d6ae !important;
+  color: var(--theme-positive, #69d6ae) !important;
 }
 .rp-loss {
-  color: #f49a9f !important;
+  color: var(--theme-negative, #f49a9f) !important;
 }
 .rp-tabs {
   display: flex;
@@ -227,7 +230,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #9ebffb;
+  color: var(--theme-accent, #9ebffb);
   background: rgba(86, 137, 255, 0.1);
   border-radius: 5px;
   padding: 4px 8px;
@@ -249,7 +252,7 @@
   background: currentColor;
 }
 .rp-pending {
-  color: #e5b86d;
+  color: var(--theme-warn, #e5b86d);
 }
 .rp-quiet {
   color: var(--rp-muted);
@@ -257,7 +260,7 @@
 .rp-today-tag {
   font-size: 10px;
   margin-left: 6px;
-  color: #97b9ff;
+  color: var(--theme-accent, #97b9ff);
 }
 .rp-scope {
   margin-top: 14px;
@@ -267,6 +270,9 @@
   flex-wrap: wrap;
   font-size: 11px;
   color: var(--rp-muted);
+}
+.rp-timezone {
+  margin-left: auto;
 }
 .rp-empty {
   text-align: center;
@@ -280,7 +286,7 @@
   border: 1px solid #77554b;
   padding: 12px 16px;
   border-radius: 8px;
-  color: #edb5a9;
+  color: var(--theme-negative, #edb5a9);
   margin-bottom: 18px;
   font-size: 13px;
 }
@@ -310,6 +316,13 @@
 .rp-preview strong {
   font-size: 22px;
   font-variant-numeric: tabular-nums;
+}
+.rp-cny {
+  color: var(--el-text-color-secondary);
+  display: block;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
 }
 .rp-dialog {
   max-width: calc(100vw - 24px);
@@ -367,13 +380,8 @@
   font-size: 12px;
 }
 .rp-partial {
-  color: #e5b86d;
+  color: var(--theme-warn, #e5b86d);
   font-size: 11px;
-}
-.rp-footer-note {
-  color: var(--rp-muted);
-  font-size: 11px;
-  line-height: 1.8;
 }
 .rp-member-state {
   font-size: 11px;

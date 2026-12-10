@@ -6,12 +6,21 @@ from sqlalchemy import func, select
 from ..models import User
 from ..security import CurrentUser, Database, admin
 from ..web import ok
-from .models import Audit, DailyReport, Member, Operator, Policy, Project
+from .models import (
+    Audit,
+    DailyReport,
+    Member,
+    Operator,
+    Policy,
+    Project,
+    ReportingSettings,
+)
 from .schemas import (
     ActionInput,
     OperatorInput,
     PolicyInput,
     ProjectInput,
+    ReportingSettingsInput,
     ReportInput,
     SkipInput,
     month_bounds,
@@ -295,6 +304,30 @@ def add_policy(body: PolicyInput, db: Database, user: CurrentUser):
     return ok(result)
 
 
+def settings_view(settings):
+    return {
+        "usd_to_cny": str(settings.usd_to_cny) if settings else None,
+        "version": settings.version if settings else 0,
+    }
+
+
+@router.put("/settings", dependencies=[Depends(admin)])
+def save_settings(body: ReportingSettingsInput, db: Database, user: CurrentUser):
+    settings = db.get(ReportingSettings, 1)
+    before = settings_view(settings)
+    if before["version"] != body.version:
+        raise HTTPException(409, "汇率已由其他管理员更新，请刷新后再保存")
+    if settings is None:
+        settings = ReportingSettings(id=1)
+        db.add(settings)
+    settings.usd_to_cny = body.usd_to_cny
+    settings.version = body.version + 1
+    result = settings_view(settings)
+    audit(db, user, None, "exchange_rate", before, result)
+    db.commit()
+    return ok(result)
+
+
 @router.get("/month")
 def monthly(
     db: Database,
@@ -307,6 +340,8 @@ def monthly(
         start, end = month_bounds(month)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    settings = db.get(ReportingSettings, 1)
+    usd_to_cny = settings.usd_to_cny if settings else None
     if user.role != "admin":
         operator_id = user.id if operator_id is None else operator_id
         permitted(user, operator_id)
@@ -398,17 +433,19 @@ def monthly(
                     {"project_id": p, "operator_id": o} for p, o in missing
                 ],
                 "items": [present(r) for r in entries],
-                "summary": summarize(entries),
+                "summary": summarize(entries, usd_to_cny),
                 "effective_roi": effective,
             }
         )
         day += timedelta(days=1)
-    totals = summarize(rows)
+    totals = summarize(rows, usd_to_cny)
     totals["missing_count"] = missing_total
     breakdown = [
         {
             "operator": profile_view(u, o),
-            "summary": summarize([r for r in rows if r.operator_id == u.id]),
+            "summary": summarize(
+                [r for r in rows if r.operator_id == u.id], usd_to_cny
+            ),
         }
         for o, u in people.values()
     ]
@@ -418,6 +455,7 @@ def monthly(
             "today": str(today()),
             "timezone": "Asia/Shanghai",
             "currency": "USD",
+            "settings": settings_view(settings),
             "projects": [
                 project_view(p, [m for m, _, _ in memberships]) for p in project_rows
             ],
@@ -425,7 +463,7 @@ def monthly(
             "days": days,
             "summary": totals,
             "by_operator": breakdown,
-            "formula": "毛利预估（扣广告后） = 营业额 ÷ 保本ROI − 填报广告消耗；仅为经营估算，不等于财务实际毛利",
+            "formula": "毛利预估 = 营业额 −（填报广告消耗 × 保本ROI）；营业额为零时为负的实际广告消耗",
         }
     )
 

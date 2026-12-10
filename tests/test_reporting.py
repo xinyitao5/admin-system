@@ -118,9 +118,9 @@ def monthly(ctx, client="admin", **params):
 
 def test_reporting_real_persistence_math_and_total(reporting, installation):
     c = reporting
-    rule(c)
+    rule(c, "1.8")
     rule(c, "3", c["p"]["id"], c["ids"][1])
-    a = checked(c["a"].put(path(c), json=report_body()))
+    a = checked(c["a"].put(path(c), json=report_body(ad_spend_usd="500")))
     b = checked(
         c["b"].put(
             path(c, 1),
@@ -129,14 +129,28 @@ def test_reporting_real_persistence_math_and_total(reporting, installation):
     )
     assert (a["estimated_profit_usd"], a["roas"], a["aov_usd"]) == (
         "100.00",
-        "2.5000",
+        "2.0000",
         "50.00",
     )
-    assert b["estimated_profit_usd"] == "-100.00"
+    assert b["estimated_profit_usd"] == "-300.00"
     data = monthly(c, project_id=c["p"]["id"])
     assert data["summary"]["revenue_usd"] == "1600.00"
-    assert data["summary"]["roas"] == "2.2857"
-    assert data["summary"]["estimated_profit_usd"] == "0.00"
+    assert data["summary"]["roas"] == "2.0000"
+    assert data["summary"]["estimated_profit_usd"] == "-200.00"
+    assert data["summary"]["estimated_profit_cny"] is None
+    rate_form = {"usd_to_cny": "7.20", "version": data["settings"]["version"]}
+    assert c["a"].put("/api/reporting/settings", json=rate_form).status_code == 403
+    rate = checked(c["admin"].put("/api/reporting/settings", json=rate_form))
+    assert c["admin"].put("/api/reporting/settings", json=rate_form).status_code == 409
+    assert monthly(c)["summary"]["estimated_profit_cny"] == "-1440.00"
+    assert monthly(c, "a")["summary"]["estimated_profit_cny"] == "720.00"
+    checked(
+        c["admin"].put(
+            "/api/reporting/settings",
+            json={"usd_to_cny": "7.10", "version": rate["version"]},
+        )
+    )
+    assert monthly(c, "a")["summary"]["estimated_profit_cny"] == "710.00"
     assert len(data["by_operator"]) == 2
     checked(
         c["a"].put(
@@ -228,7 +242,7 @@ def test_reporting_snapshot_recalculation_and_audit(reporting):
     rule(c, "4")
     assert monthly(c, "a")["days"][0]["items"][0]["breakeven_roi"] == "2.000000"
     edited = checked(c["a"].put(path(c), json=report_body(version=saved["version"])))
-    assert edited["estimated_profit_usd"] == "100.00"
+    assert edited["estimated_profit_usd"] == "200.00"
     assert (
         c["admin"]
         .post(path(c) + "/recalculate", json={"version": saved["version"]})
@@ -242,15 +256,15 @@ def test_reporting_snapshot_recalculation_and_audit(reporting):
         )
     )
     assert (
-        new["breakeven_roi"] == "4.000000" and new["estimated_profit_usd"] == "-150.00"
+        new["breakeven_roi"] == "4.000000" and new["estimated_profit_usd"] == "-600.00"
     )
     log = next(
         r
         for r in checked(c["admin"].get("/api/reporting/audit"))["items"]
         if r["action"] == "recalculate"
     )
-    assert log["before"]["estimated_profit_usd"] == "100.00"
-    assert log["after"]["estimated_profit_usd"] == "-150.00"
+    assert log["before"]["estimated_profit_usd"] == "200.00"
+    assert log["after"]["estimated_profit_usd"] == "-600.00"
 
 
 def test_reporting_missing_roi_zero_and_rounding(reporting):
@@ -261,14 +275,25 @@ def test_reporting_missing_roi_zero_and_rounding(reporting):
     assert (
         summary["estimated_profit_usd"] is None and summary["profit_missing_count"] == 1
     )
+    loss = checked(
+        c["b"].put(
+            path(c, 1), json=report_body(revenue_usd="0", ad_spend_usd="50", orders=0)
+        )
+    )
+    assert loss["breakeven_roi"] is None and loss["estimated_profit_usd"] == "-50.00"
+    assert monthly(c)["summary"]["estimated_profit_known_usd"] == "-50.00"
     rule(c)
     r = checked(
         c["admin"].post(path(c) + "/recalculate", json={"version": r["version"]})
     )
-    assert r["estimated_profit_usd"] == "100.00"
+    assert r["estimated_profit_usd"] == "200.00"
+    assert monthly(c)["summary"]["estimated_profit_usd"] == "150.00"
     zero = checked(
         c["b"].put(
-            path(c, 1), json=report_body(revenue_usd="0", ad_spend_usd="0", orders=0)
+            path(c, 1),
+            json=report_body(
+                version=loss["version"], revenue_usd="0", ad_spend_usd="0", orders=0
+            ),
         )
     )
     assert (
@@ -276,13 +301,14 @@ def test_reporting_missing_roi_zero_and_rounding(reporting):
         and zero["aov_usd"] is None
         and zero["estimated_profit_usd"] == "0.00"
     )
+    rule(c, "2.5", c["q"]["id"])
     rounded = checked(
         c["a"].put(
             path(c, project="q"),
-            json=report_body(revenue_usd="0.03", ad_spend_usd="0", orders=1),
+            json=report_body(revenue_usd="0.01", ad_spend_usd="0.01", orders=1),
         )
     )
-    assert rounded["estimated_profit_usd"] == "0.02"
+    assert rounded["estimated_profit_usd"] == "-0.02"
 
 
 @pytest.mark.parametrize(

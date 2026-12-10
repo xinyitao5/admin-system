@@ -5,6 +5,7 @@ import "element-plus/dist/index.css";
 import "element-plus/theme-chalk/dark/css-vars.css";
 import "./public.css";
 import "./workspace.css";
+import "./theme";
 import App from "./App.vue";
 import { router } from "./router";
 import { useAuth } from "./stores/auth";

@@ -47,6 +47,8 @@ export interface Summary {
   aov_usd: string | null;
   estimated_profit_usd: string | null;
   estimated_profit_known_usd: string | null;
+  estimated_profit_cny: string | null;
+  estimated_profit_known_cny: string | null;
   estimated_margin_percent: string | null;
   saved_count: number;
   skipped_count: number;
@@ -63,11 +65,17 @@ export interface Day {
   summary: Summary;
   effective_roi: Record<string, string | null>;
 }
+export interface ReportingSettings {
+  usd_to_cny: string | null;
+  version: number;
+}
+
 export interface Monthly {
   month: string;
   today: string;
   timezone: string;
   currency: string;
+  settings: ReportingSettings;
   projects: Project[];
   operators: Operator[];
   days: Day[];
@@ -121,6 +129,7 @@ export const actionLabels: Record<string, string> = {
   project_settings: "项目设置",
   operator_settings: "运营设置",
   roi_policy: "新增ROI规则",
+  exchange_rate: "更新美元兑人民币汇率",
 };
 export function localMonth() {
   return new Intl.DateTimeFormat("sv-SE", {

@@ -19,6 +19,7 @@ import {
   type Operator,
   type Policy,
   type Project,
+  type ReportingSettings,
   type Summary,
 } from "../reporting/types";
 import "../reporting/reporting.css";
@@ -105,6 +106,41 @@ function profitText(s: Summary | undefined) {
       ? "暂无法估算"
       : number(s.estimated_profit_known_usd) + "（部分）"
     : number(s.estimated_profit_usd);
+}
+function profitCnyText(s: Summary | undefined) {
+  const value = s?.profit_missing_count
+    ? s.estimated_profit_known_cny
+    : s?.estimated_profit_cny;
+  if (value == null) return "—";
+  return number(value) + (s?.profit_missing_count ? "（部分）" : "");
+}
+
+const rateOpen = ref(false);
+const rateForm = ref({ usd_to_cny: "", version: 0 });
+const exchangeRate = computed(() => data.value?.settings?.usd_to_cny ?? null);
+function openRate() {
+  rateForm.value = {
+    usd_to_cny: exchangeRate.value ?? "",
+    version: data.value?.settings?.version ?? 0,
+  };
+  rateOpen.value = true;
+}
+async function saveRate() {
+  busy.value = true;
+  try {
+    await api<ReportingSettings>("/reporting/settings", "PUT", rateForm.value);
+    rateOpen.value = false;
+    ElMessage.success("人民币换算汇率已保存");
+    await loadMonth();
+  } catch (e) {
+    ElMessage.error(messageOf(e));
+    if (e instanceof ApiError && e.status === 409) {
+      rateOpen.value = false;
+      await loadMonth();
+    }
+  } finally {
+    busy.value = false;
+  }
 }
 async function config() {
   const [ps, os, rules] = await Promise.all([
@@ -250,14 +286,35 @@ const editRoi = computed(() =>
         `${editProject.value}:${editOperator.value}`
       ] || null,
 );
+const rateScale = 1_000_000n;
+function roundCents(value: bigint) {
+  const halfCent = rateScale / 2n;
+  return (value < 0n ? value - halfCent : value + halfCent) / rateScale;
+}
+const previewProfitCents = computed(() => {
+  const { revenue_usd: revenue, ad_spend_usd: spend } = entry.value;
+  if (revenue === "" || spend === "") return null;
+
+  const revenueCents = Math.round(Number(revenue) * 100);
+  const spendCents = Math.round(Number(spend) * 100);
+  if (![revenueCents, spendCents].every(Number.isSafeInteger)) return null;
+  if (revenueCents === 0) return -BigInt(spendCents);
+  if (!editRoi.value) return null;
+
+  const roiMillionths = Math.round(Number(editRoi.value) * 1_000_000);
+  // 保留 ROI 的六位小数，并与后端保持相同的美分舍入规则。
+  return roundCents(
+    BigInt(revenueCents) * rateScale - BigInt(spendCents) * BigInt(roiMillionths),
+  );
+});
 const previewProfit = computed(() =>
-  editRoi.value &&
-  entry.value.revenue_usd !== "" &&
-  entry.value.ad_spend_usd !== ""
-    ? Number(entry.value.revenue_usd) / Number(editRoi.value) -
-      Number(entry.value.ad_spend_usd)
-    : null,
+  previewProfitCents.value == null ? null : Number(previewProfitCents.value) / 100,
 );
+const previewProfitCny = computed(() => {
+  if (previewProfitCents.value == null || exchangeRate.value == null) return null;
+  const rate = BigInt(Math.round(Number(exchangeRate.value) * 1_000_000));
+  return Number(roundCents(previewProfitCents.value * rate)) / 100;
+});
 const canWrite = computed(() => {
   const p = projects.value.find((p) => p.id === editProject.value),
     o = operators.value.find((o) => o.id === editOperator.value),
@@ -458,6 +515,9 @@ watch([tab, projectId, operatorId], () => {
         <p>每一笔投入，看得见结果。按项目记录，按运营汇总。</p>
       </div>
       <div class="rp-actions">
+        <button v-if="isAdmin" class="rp-button" :disabled="!data" @click="openRate">
+          汇率设置
+        </button>
         <button v-if="isAdmin" class="rp-button" @click="tab = 'roi'">
           <SlidersHorizontal :size="15" />保本 ROI 设置</button
         ><button class="rp-button rp-primary" @click="openEntry()">
@@ -505,14 +565,12 @@ watch([tab, projectId, operatorId], () => {
         </div>
       </div>
       <div class="rp-scope">
-        <span class="rp-badge">{{
-          isAdmin
-            ? (projectId ? projectName(projectId) : "所有项目总数据") +
-              " · " +
-              operatorName(operatorId || null)
-            : "运营视角 · 仅本人数据"
-        }}</span
-        ><span>USD · 业务日期按北京时间（UTC+8）</span>
+        <span v-if="isAdmin" class="rp-badge">{{
+          (projectId ? projectName(projectId) : "所有项目总数据") +
+          " · " +
+          operatorName(operatorId || null)
+        }}</span>
+        <span class="rp-timezone">USD · 业务日期按北京时间（UTC+8）</span>
       </div>
     </section>
     <div class="rp-stats">
@@ -532,10 +590,13 @@ watch([tab, projectId, operatorId], () => {
         <small>总营业额 ÷ 总广告消耗</small>
       </section>
       <section class="rp-card rp-profit">
-        <small>毛利预估 · 扣广告后 · USD</small>
+        <small>毛利预估 · 按保本线 · USD</small>
         <div :class="['rp-stat-value', tone(summary?.estimated_profit_usd)]">
           {{ profitText(summary) }}
         </div>
+        <div class="rp-cny">CNY {{ profitCnyText(summary) }}</div>
+        <small v-if="exchangeRate">1 USD ≈ {{ roi(exchangeRate) }} CNY</small>
+        <small v-else>人民币汇率未设置</small>
         <small v-if="summary?.profit_missing_count" class="rp-partial"
           >{{
             summary.profit_missing_count
@@ -599,7 +660,7 @@ watch([tab, projectId, operatorId], () => {
               <th>ROI / ROAS</th>
               <th>保本 ROI</th>
               <th v-if="showAov">客单价 USD</th>
-              <th>毛利预估 USD</th>
+              <th>毛利预估 USD / CNY</th>
               <th>状态 / 操作</th>
             </tr>
           </thead>
@@ -623,6 +684,9 @@ watch([tab, projectId, operatorId], () => {
               <td v-if="showAov">{{ amount(day.summary, "aov_usd") }}</td>
               <td :class="tone(day.summary.estimated_profit_usd)">
                 {{ profitText(day.summary) }}
+                <small v-if="day.summary.saved_count" class="rp-cny"
+                  >CNY {{ profitCnyText(day.summary) }}</small
+                >
               </td>
               <td>
                 <div class="rp-actions">
@@ -662,6 +726,9 @@ watch([tab, projectId, operatorId], () => {
               <td v-if="showAov">{{ amount(summary, "aov_usd") }}</td>
               <td :class="tone(summary?.estimated_profit_usd)">
                 {{ profitText(summary) }}
+                <small v-if="summary?.saved_count" class="rp-cny"
+                  >CNY {{ profitCnyText(summary) }}</small
+                >
               </td>
               <td>按当前筛选汇总</td>
             </tr>
@@ -692,7 +759,7 @@ watch([tab, projectId, operatorId], () => {
               <th>订单</th>
               <th>广告消耗 USD</th>
               <th>ROI / ROAS</th>
-              <th>毛利预估 USD</th>
+              <th>毛利预估 USD / CNY</th>
               <th>查看</th>
             </tr>
           </thead>
@@ -710,6 +777,9 @@ watch([tab, projectId, operatorId], () => {
               <td>{{ amount(item.summary, "roas") }}</td>
               <td :class="tone(item.summary.estimated_profit_usd)">
                 {{ profitText(item.summary) }}
+                <small v-if="item.summary.saved_count" class="rp-cny"
+                  >CNY {{ profitCnyText(item.summary) }}</small
+                >
               </td>
               <td>
                 <button
@@ -862,7 +932,7 @@ watch([tab, projectId, operatorId], () => {
             </div>
           </div>
           <p v-if="!policies.length" class="rp-empty">
-            尚未设置保本 ROI，填报可保存，毛利暂不估算。
+            尚未设置保本 ROI。有营业额的记录暂不估算毛利。
           </p>
           <details v-if="policies.length > 12" class="rp-help">
             <summary>查看全部已加载规则（最多200条）</summary>
@@ -936,11 +1006,6 @@ watch([tab, projectId, operatorId], () => {
         </button>
       </div>
     </section>
-    <p class="rp-footer-note">
-      毛利预估（扣广告后）＝营业额 ÷ 保本 ROI −
-      填报广告消耗，仅为经营估算，不等于财务实际毛利。保本 ROI
-      至少为1，表示收入回收口径。总 ROI 与客单价以总量重算，不平均各人的比率。
-    </p>
     <ElDialog
       v-model="editorOpen"
       title="填报每日数据"
@@ -1021,14 +1086,15 @@ watch([tab, projectId, operatorId], () => {
                 loadedEntry?.breakeven_roi ? "已保存的快照" : "按填报日规则"
               }}</small
             >
-            <div>毛利预估 · 扣广告后 · USD</div>
+            <div>毛利预估 · 按保本线 · USD</div>
           </div>
-          <strong :class="tone(previewProfit)">{{
-            number(previewProfit)
-          }}</strong>
+          <div>
+            <strong :class="tone(previewProfit)">{{ number(previewProfit) }}</strong>
+            <small class="rp-cny">CNY {{ number(previewProfitCny) }}</small>
+          </div>
         </div>
         <p v-if="!editRoi" class="rp-help rp-full">
-          该日期尚无生效的保本 ROI。数据可以保存，但毛利预估暂不计算。
+          该日期尚无生效的保本 ROI。营业额为零时仍按实际广告消耗计算亏损。
         </p>
         <label class="rp-field rp-full"
           >备注 / 无需填报原因<textarea
@@ -1094,6 +1160,32 @@ watch([tab, projectId, operatorId], () => {
         </div>
       </form></ElDialog
     >
+    <ElDialog
+      v-if="isAdmin"
+      v-model="rateOpen"
+      title="美元兑人民币汇率"
+      width="min(420px, calc(100vw - 24px))"
+      class="rp-dialog"
+    >
+      <form class="rp-form" @submit.prevent="saveRate">
+        <label class="rp-field rp-full">
+          1 USD 可兑换的人民币
+          <input
+            v-model="rateForm.usd_to_cny"
+            type="number"
+            min="0.000001"
+            max="1000"
+            step="0.000001"
+            required
+            aria-label="美元兑人民币汇率"
+          />
+        </label>
+        <p class="rp-help rp-full">保存后，所有月份的人民币毛利按这个汇率显示。</p>
+        <div class="rp-actions rp-full">
+          <button class="rp-button rp-primary" type="submit" :disabled="busy">保存汇率</button>
+        </div>
+      </form>
+    </ElDialog>
     <ElDialog
       v-model="projectOpen"
       :title="editingProjectId ? '编辑项目' : '新建项目'"

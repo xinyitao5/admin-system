@@ -1,8 +1,8 @@
 .intelligence {
-  --intel-panel: #171e29;
-  --intel-border: #2b3545;
-  --intel-muted: #99a8bf;
-  color: #e5edf8;
+  --intel-panel: var(--theme-surface, #171e29);
+  --intel-border: var(--theme-border, #2b3545);
+  --intel-muted: var(--theme-muted, #99a8bf);
+  color: var(--theme-ink, #e5edf8);
   max-width: 1600px;
   margin: auto;
 }
@@ -21,7 +21,7 @@
 .intel-eyebrow {
   font-size: 11px;
   letter-spacing: 0.2em;
-  color: #80a9ff;
+  color: var(--theme-accent, #80a9ff);
   font-weight: 700;
 }
 .intelligence p {
@@ -42,9 +42,9 @@
 .intelligence button,
 .intel-button {
   cursor: pointer;
-  background: #242f42;
-  border: 1px solid #3a4960;
-  color: #e7effe;
+  background: var(--theme-control, #242f42);
+  border: 1px solid var(--theme-border, #3a4960);
+  color: var(--theme-ink, #e7effe);
   padding: 9px 14px;
   border-radius: 8px;
   font-size: 13px;
@@ -55,7 +55,7 @@
 }
 .intelligence button:hover,
 .intel-button:hover {
-  background: #304263;
+  background: var(--theme-accent-fill, #304263);
 }
 .intelligence button:disabled {
   opacity: 0.5;
@@ -68,9 +68,9 @@
 .intelligence input:not([type="checkbox"]),
 .intelligence select,
 .intelligence textarea {
-  background: #111824;
-  color: #dae4f5;
-  border: 1px solid #354158;
+  background: var(--theme-control, #111824);
+  color: var(--theme-ink, #dae4f5);
+  border: 1px solid var(--theme-border, #354158);
   border-radius: 7px;
   padding: 9px 11px;
   min-width: 0;
@@ -95,7 +95,7 @@
 .intel-source {
   border: 1px solid var(--intel-border);
   border-radius: 8px;
-  background: #141b25;
+  background: var(--theme-surface, #141b25);
   padding: 8px 12px;
   font-size: 11px;
   display: flex;
@@ -106,14 +106,14 @@
   width: 6px;
   height: 6px;
   border-radius: 100%;
-  background: #768497;
+  background: var(--theme-muted, #768497);
 }
 .intel-source.ready i {
-  background: #4bd5a7;
+  background: var(--theme-positive, #4bd5a7);
 }
 .intel-source.error i,
 .intel-source.partial i {
-  background: #f4ba63;
+  background: var(--theme-warn, #f4ba63);
 }
 .intel-overview {
   display: grid;
@@ -147,7 +147,7 @@
   color: var(--intel-muted);
   font-size: 13px;
   line-height: 1.8;
-  border: 1px dashed #334158;
+  border: 1px dashed var(--theme-border, #334158);
   border-radius: 9px;
 }
 .intel-ranking {
@@ -159,7 +159,7 @@
   display: flex;
   gap: 12px;
   padding: 10px 0;
-  border-bottom: 1px solid #283244;
+  border-bottom: 1px solid var(--theme-border, #283244);
   align-items: center;
 }
 .intel-ranking li:last-child {
@@ -167,7 +167,7 @@
 }
 .intel-ranking .rank {
   font: 700 14px monospace;
-  color: #739bfa;
+  color: var(--theme-accent, #739bfa);
   width: 20px;
 }
 .intel-ranking a {
@@ -182,11 +182,11 @@
   overflow-wrap: anywhere;
 }
 .intelligence a {
-  color: #8eb5ff;
+  color: var(--theme-accent, #8eb5ff);
   text-decoration: none;
 }
 .intelligence a:hover {
-  color: #bfd4ff;
+  color: var(--theme-accent, #bfd4ff);
   text-decoration: underline;
 }
 .intel-tabs {
@@ -201,11 +201,11 @@
   white-space: nowrap;
   border: 0;
   background: transparent;
-  color: #9aaac1;
+  color: var(--theme-muted, #9aaac1);
 }
 .intel-tabs button.active {
-  background: #25385b;
-  color: #b6ceff;
+  background: var(--theme-accent-fill, #25385b);
+  color: var(--theme-accent, #b6ceff);
 }
 .intel-table-wrap {
   overflow: auto;
@@ -218,15 +218,15 @@
   white-space: nowrap;
 }
 .intel-table th {
-  color: #8e9fb7;
+  color: var(--theme-muted, #8e9fb7);
   font-size: 11px;
   font-weight: 500;
   padding: 12px 10px;
-  border-bottom: 1px solid #3a4556;
+  border-bottom: 1px solid var(--theme-border, #3a4556);
 }
 .intel-table td {
   padding: 13px 10px;
-  border-bottom: 1px solid #283244;
+  border-bottom: 1px solid var(--theme-border, #283244);
 }
 .intel-table td.wrap {
   white-space: normal;
@@ -249,15 +249,15 @@
 }
 .intel-game {
   display: block !important;
-  border: 1px solid #303c50;
-  background: #121a27;
+  border: 1px solid var(--theme-border, #303c50);
+  background: var(--theme-surface, #121a27);
   padding: 13px;
   border-radius: 9px;
-  color: #dce7f8 !important;
+  color: var(--theme-ink, #dce7f8) !important;
 }
 .intel-game:hover {
   text-decoration: none !important;
-  border-color: #5882c9;
+  border-color: var(--theme-accent-border, #5882c9);
 }
 .intel-game > div {
   display: flex;
@@ -274,30 +274,30 @@
 }
 .intel-game-head span {
   font-size: 10px;
-  color: #aebcd1;
+  color: var(--theme-secondary, #aebcd1);
 }
 .intel-game-head small {
   font-size: 10px;
 }
 .intel-live {
-  color: #53dcaa !important;
+  color: var(--theme-positive, #53dcaa) !important;
 }
 .intel-badge {
   font-size: 10px;
-  border: 1px solid #4866a0;
-  color: #acc8ff;
-  background: #223250;
+  border: 1px solid var(--theme-accent-border, #4866a0);
+  color: var(--theme-accent, #acc8ff);
+  background: var(--theme-accent-fill, #223250);
   padding: 3px 7px;
   border-radius: 5px;
   white-space: nowrap;
 }
 .intel-badge.muted {
-  color: #bcc5d2;
-  border-color: #465064;
-  background: #273040;
+  color: var(--theme-secondary, #bcc5d2);
+  border-color: var(--theme-border, #465064);
+  background: var(--theme-fill, #273040);
 }
 .intel-claim {
-  border-left: 2px solid #4365a0;
+  border-left: 2px solid var(--theme-accent-border, #4365a0);
   padding-left: 13px;
   margin: 15px 0;
 }
@@ -312,10 +312,10 @@
   gap: 6px;
   flex-wrap: wrap;
   font-size: 11px;
-  color: #a4b9d8;
+  color: var(--theme-secondary, #a4b9d8);
 }
 .intel-keywords span {
-  background: #222e40;
+  background: var(--theme-fill, #222e40);
   padding: 3px 6px;
   border-radius: 4px;
 }
@@ -347,7 +347,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #30415f;
+  background: var(--theme-accent-fill, #30415f);
   font-size: 10px;
 }
 .intel-news {
@@ -358,16 +358,16 @@
 }
 .intel-news li {
   padding: 9px 0;
-  border-bottom: 1px solid #2b3545;
+  border-bottom: 1px solid var(--theme-border, #2b3545);
 }
 .intel-news small {
   display: block;
   margin-top: 6px;
 }
 .intel-error {
-  background: #3a2824;
-  border: 1px solid #815442;
-  color: #f8c8ac;
+  background: var(--theme-warn-fill, #3a2824);
+  border: 1px solid var(--theme-warn-border, #815442);
+  color: var(--theme-warn, #f8c8ac);
   padding: 12px;
   border-radius: 8px;
   margin-bottom: 20px;
@@ -393,7 +393,7 @@
 .intel-code {
   font-family: monospace;
   font-size: 12px;
-  background: #101722;
+  background: var(--theme-control, #101722);
   padding: 5px 8px;
   border-radius: 5px;
   overflow-wrap: anywhere;
@@ -426,7 +426,7 @@
 }
 .intel-calendar h3 {
   font: 12px monospace;
-  color: #a6b9d8;
+  color: var(--theme-secondary, #a6b9d8);
 }
 .intel-calendar .intel-game {
   padding: 9px;
@@ -436,19 +436,19 @@
 }
 .intel-subtitle {
   font-size: 12px;
-  color: #8499b9;
+  color: var(--theme-muted, #8499b9);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
 .intel-count {
   font-size: 24px;
   font-weight: 600;
-  color: #bcd3ff;
+  color: var(--theme-accent, #bcd3ff);
 }
 .intel-status-line {
   font-size: 12px;
   padding-top: 8px;
-  color: #91a3bd;
+  color: var(--theme-muted, #91a3bd);
 }
 @media (min-width: 1500px) {
   .intel-overview .intel-panel {
