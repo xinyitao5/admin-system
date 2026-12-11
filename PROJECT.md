@@ -1,5 +1,9 @@
 # 项目架构与技术决策
 
+## Linux 自动发布
+
+GitHub Actions 构建 Vue 产物和 Python wheelhouse，Linux 使用独立部署账号、版本目录和原子链接切换。systemd 维持环回监听，既有 FastAPI 入口继续提供 SPA、静态资源和 API。SQLite 与云盘沿用原存储，数据库备份和兼容迁移由应用账号执行。详见 [Linux 自动发布](docs/DEPLOYMENT.md)。
+
 ## 运营数据填报
 
 `backend/app/reporting` 复用数据库写锁、会话、CSRF及管理员依赖，Alembic 0004 新增6张表。项目/运营/日期唯一，金额按整数美分保存、Decimal计算，保本ROI采用带生效日期的规则与逐行快照；版本号防止覆盖，审计与数据同事务提交。项目成员移除和停用保留真实历史，普通运营只能看本人；管理员能按项目和全员汇总。Vue接入原Layout与路由守卫，页面为 `/reporting`，管理路由 `/reporting/admin`。原菜单与业务保留，侧栏增加滚动以容纳入口。详情见 [填报说明](docs/REPORTING.md)。

@@ -1,0 +1,6 @@
+# 由服务器管理员安装为 server.conf，root 持有。仅填写非敏感运行参数。
+DEPLOY_PYTHON=/usr/bin/python3.11
+DATABASE_PATH=/var/lib/admin-system/database/admin.sqlite3
+BACKUP_DIR=/var/backups/admin-system-cicd
+HEALTHCHECK_URL=https://120.76.179.9/api/health
+APP_USER=admin-system

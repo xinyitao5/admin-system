@@ -1,0 +1,11 @@
+[Unit]
+Description=Admin System loopback listener
+
+[Socket]
+ListenStream=127.0.0.1:8100
+Accept=no
+Backlog=512
+Service=admin-system.service
+
+[Install]
+WantedBy=sockets.target

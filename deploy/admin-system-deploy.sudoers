@@ -1,0 +1,2 @@
+admin-deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart admin-system.service
+admin-deploy ALL=(admin-system) NOPASSWD: /var/www/admin-system/deploy/database.sh inspect, /var/www/admin-system/deploy/database.sh backup, /var/www/admin-system/deploy/database.sh migrate

@@ -1,0 +1,140 @@
+name: 构建并发布后台管理系统
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      INTELLIGENCE_WORKER: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-test.txt
+      - name: 安装锁定依赖与构建
+        run: |
+          npm ci --prefix frontend
+          python -m pip install -r backend/requirements-test.txt
+          npm run build --prefix frontend
+      - name: 运行现有业务测试和部署故障测试
+        run: |
+          python -m playwright install --with-deps chromium
+          python -m pytest -q tests deploy/test_deploy.py
+          export DATABASE_URL="sqlite:///$RUNNER_TEMP/deploy-schema.sqlite3"
+          python -m alembic upgrade head
+          python -m alembic check
+      - name: 校验产物并为目标 Linux 打包
+        run: |
+          set -Eeuo pipefail
+          stage="$RUNNER_TEMP/admin-system-release"
+          mkdir -p "$stage/frontend" "$stage/wheelhouse"
+          git archive "$GITHUB_SHA" backend scripts alembic.ini | tar -xf - -C "$stage"
+          cp -a frontend/dist "$stage/frontend/dist"
+          python -m pip download --only-binary=:all: --implementation cp \
+            --python-version 3.11 --abi cp311 --abi abi3 \
+            --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
+            --platform manylinux2014_x86_64 --dest "$stage/wheelhouse" \
+            -r backend/requirements.txt
+          schema=$(python -c 'from alembic.config import Config; from alembic.script import ScriptDirectory; print(ScriptDirectory.from_config(Config("alembic.ini")).get_current_head())')
+          python deploy/artifact.py pack "$stage" "$GITHUB_SHA" "$schema" "$RUNNER_TEMP/release.tar.gz"
+          (cd "$RUNNER_TEMP" && sha256sum release.tar.gz > release.sha256)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: admin-system-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/release.tar.gz
+            ${{ runner.temp }}/release.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
+
+  production:
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: admin-system-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: admin-system-${{ github.sha }}
+          path: ${{ runner.temp }}/publish
+      - name: 核对 main 当前版本
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -Eeuo pipefail
+          head=$(curl --fail --silent --show-error --max-time 15 \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/git/ref/heads/main" |
+            python3 -c 'import json,sys; print(json.load(sys.stdin)["object"]["sha"])')
+          if [[ $head != "$GITHUB_SHA" ]]; then
+            echo "main 已更新，本次排队版本跳过发布。"
+            echo 'current=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'current=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: 经 SSH 上传、部署并核对健康状态
+        if: steps.main.outputs.current == 'true'
+        env:
+          SERVER_HOST: ${{ vars.SERVER_HOST }}
+          SERVER_USER: ${{ vars.SERVER_USER }}
+          SERVER_PORT: ${{ vars.SERVER_PORT }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          [[ $SERVER_HOST =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ &&
+             $SERVER_USER =~ ^[a-z_][a-z0-9_-]*$ && $SERVER_USER != root &&
+             $SERVER_PORT =~ ^[1-9][0-9]{0,4}$ && $SERVER_PORT -le 65535 &&
+             $DEPLOY_PATH =~ ^/[-A-Za-z0-9_./]+$ &&
+             $HEALTHCHECK_URL =~ ^https://[A-Za-z0-9.:-]+/api/health$ &&
+             -n $SSH_PRIVATE_KEY && -n $SSH_KNOWN_HOSTS ]]
+          umask 077
+          identity=$(mktemp -d)
+          trap 'rm -f -- "$identity/key" "$identity/known_hosts"; rmdir -- "$identity"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$identity/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$identity/known_hosts"
+          unset SSH_PRIVATE_KEY SSH_KNOWN_HOSTS
+          known_name=$SERVER_HOST
+          if [[ $SERVER_PORT != 22 ]]; then known_name="[$SERVER_HOST]:$SERVER_PORT"; fi
+          ssh-keygen -F "$known_name" -f "$identity/known_hosts" >/dev/null
+          cd "$RUNNER_TEMP/publish"
+          sha256sum --strict --check release.sha256
+          checksum=$(sha256sum release.tar.gz)
+          checksum=${checksum%% *}
+          ssh -F /dev/null -T -p "$SERVER_PORT" -i "$identity/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$identity/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o UpdateHostKeys=no -o ClearAllForwardings=yes -o ConnectTimeout=12 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            "$SERVER_USER@$SERVER_HOST" \
+            "deploy $DEPLOY_PATH $GITHUB_SHA $checksum $GITHUB_RUN_NUMBER $HEALTHCHECK_URL" \
+            < release.tar.gz
