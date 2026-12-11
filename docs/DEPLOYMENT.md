@@ -9,10 +9,10 @@
 | 后端 | 生产是 Python 3.11.13、FastAPI、Uvicorn，锁定依赖在 `backend/requirements.txt`。CI 对齐生产的 3.11。运行入口为 `backend.app.preview:app`，在同源提供 SPA、静态资源和 API。 |
 | 数据 | SQLAlchemy、SQLite、Alembic。仓库有从 `0001` 到 `0005` 的迁移，应用健康接口实际查询数据库中的 `auth_guard`。 |
 | 持久化 | 生产使用本机云盘 `/var/lib/admin-system/drive`，SQLite 位于 `/var/lib/admin-system/database/admin.sqlite3`，当前迁移为 `0005`。 |
-| 生产运行 | Workbench 核实了 Alibaba Cloud Linux 3.2104 U14.1、x86_64、glibc 2.32、systemd 239。应用账户 `admin-system` 从 `/opt/admin-system` 启动一个 Uvicorn worker。systemd 加载 `app.env` 和热点代理的独立 EnvironmentFile。当前通过 Workbench 手动拉取、构建和重启。 |
+| 生产运行 | Workbench 核实了 Alibaba Cloud Linux 3.2104 U14.1、x86_64、glibc 2.32、systemd 239。接管前从 `/opt/admin-system` 手动发布。现由 `admin-system` 账号通过 systemd socket activation 从 `/var/www/admin-system/current` 启动一个 Uvicorn worker，并继续读取 `app.env` 和热点代理的独立 EnvironmentFile。 |
 | 容器与反向代理 | 仓库无 Docker、Compose 或 PM2 配置。生产 Nginx 把主站 HTTPS 转发至 `127.0.0.1:8100`，主站请求体上限为 16 MB。Nginx 另代理独立的 `/traffic-system/`，本次发布范围限定为后台管理系统。 |
 
-GitHub Actions 负责构建和测试，通过 SSH 发送该提交对应的压缩包。服务器从包内安装 Python 3.11 的兼容 wheels，并在现有 SQLite 上核对迁移版本。生产路径固定为 `/var/www/admin-system`。
+GitHub Actions 负责构建和测试，通过 SSH 发送该提交对应的压缩包。服务器从依赖锁文件对应的只读缓存或压缩包安装 Python 3.11 的兼容 wheels，并在现有 SQLite 上核对迁移版本。生产路径固定为 `/var/www/admin-system`。
 
 ## 文件清单
 
@@ -32,9 +32,9 @@ GitHub Actions 负责构建和测试，通过 SSH 发送该提交对应的压缩
 
 已建立 `/var/www/admin-system`、独立的 `admin-deploy` 账号、生产数据映射和 `69b4650` 回滚基线。已完成 SQLite 在线备份、健康检查和 systemd 接管。部署账号使用仅允许发布的 SSH 公钥，sudo 规则限定本项目的服务重启和数据库运维命令。
 
-首次启用可以跳过下文的目录与基线复制，直接复核并安装暂存的权限规则，配置 SSH 公钥和 GitHub Secrets，再进入首次 systemd 接管步骤。该阶段的 `ROOT` 为 `/var/www/admin-system`，`old` 可用 `basename "$(readlink -f "$ROOT/current")"` 读取。
+当前服务器已启用 `main` 分支自动部署。首次正式发布因跨境链路上传完整依赖包超时，线上基线继续运行。服务器准备好只读依赖缓存并同步发布脚本后，`774cbc4` 通过 [GitHub Actions 正式发布](https://github.com/xinyitao5/admin-system/actions/runs/48770687033)。Workbench 复核了活动进程目录、首页与静态资源、API、SQLite 和 systemd 状态。
 
-本地 45 项业务回归通过，包含桌面和移动端。阿里云上以 `nobody` 在独立目录完成 9 项部署测试，覆盖损坏包、构建缺失、锁冲突、未经批准的迁移、健康检查失败自动回滚、手动回滚、持久化、版本清理及真实 Uvicorn TCP socket 继承。首次 GitHub Push 的构建、测试和打包已通过。正式发布结果可在 GitHub Actions 的 `production` 任务和服务器发布日志中核对。
+本地 45 项业务回归通过，包含桌面和移动端。阿里云上以 `nobody` 在独立目录完成 9 项部署测试，覆盖损坏包、构建缺失、锁冲突、未经批准的迁移、健康检查失败自动回滚、手动回滚、持久化、版本清理及真实 Uvicorn TCP socket 继承。GitHub Actions 还会测试精简包的依赖缓存校验。每次发布结果可在 GitHub Actions 的 `production` 任务和服务器发布日志中核对。
 
 | 目录 | 用途 |
 | --- | --- |
