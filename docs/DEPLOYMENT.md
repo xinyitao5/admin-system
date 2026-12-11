@@ -30,11 +30,11 @@ GitHub Actions 负责构建和测试，通过 SSH 发送该提交对应的压缩
 
 ## 当前阿里云进度
 
-已建立 `/var/www/admin-system`、独立的 `admin-deploy` 账号、生产数据映射和 `69b4650` 回滚基线。已完成 SQLite 在线备份、健康检查，离线验证了 systemd 和 sudoers 模板。模板暂存于 `/var/www/admin-system/deploy/templates`。当前正式进程仍从 `/opt/admin-system` 运行。
+已建立 `/var/www/admin-system`、独立的 `admin-deploy` 账号、生产数据映射和 `69b4650` 回滚基线。已完成 SQLite 在线备份、健康检查和 systemd 接管。部署账号使用仅允许发布的 SSH 公钥，sudo 规则限定本项目的服务重启和数据库运维命令。
 
 首次启用可以跳过下文的目录与基线复制，直接复核并安装暂存的权限规则，配置 SSH 公钥和 GitHub Secrets，再进入首次 systemd 接管步骤。该阶段的 `ROOT` 为 `/var/www/admin-system`，`old` 可用 `basename "$(readlink -f "$ROOT/current")"` 读取。
 
-本地 45 项业务回归通过，包含桌面和移动端。阿里云上以 `nobody` 在独立目录完成 9 项部署测试，覆盖损坏包、构建缺失、锁冲突、未经批准的迁移、健康检查失败自动回滚、手动回滚、持久化、版本清理及真实 Uvicorn TCP socket 继承。真实 GitHub Push 到 SSH 发布的链路待配置 GitHub 环境后验收。
+本地 45 项业务回归通过，包含桌面和移动端。阿里云上以 `nobody` 在独立目录完成 9 项部署测试，覆盖损坏包、构建缺失、锁冲突、未经批准的迁移、健康检查失败自动回滚、手动回滚、持久化、版本清理及真实 Uvicorn TCP socket 继承。首次 GitHub Push 的构建、测试和打包已通过。正式发布结果可在 GitHub Actions 的 `production` 任务和服务器发布日志中核对。
 
 | 目录 | 用途 |
 | --- | --- |
@@ -260,4 +260,4 @@ sudo -u admin-deploy /var/www/admin-system/deploy/rollback.sh "$rollback_sha"
 
 首次由旧监听切换到 socket activation 时，8100 的监听会短暂交接。后续更新由 systemd 保持监听，新连接可排队。已有连接由 Uvicorn 限时收尾。大文件上传、长连接、队列积压、网络超时、TLS 或数据库故障仍可能导致请求失败。旧页面动态加载已退休的静态资源时可能需要刷新。SQLite 迁移会占写锁，应安排低峰期。代码回滚与故障恢复也会再次重启应用服务。
 
-本次变更的生产接管和真实 GitHub 流水线发布待拥有 SSH 配置后验收。
+日常发布使用 GitHub Actions。线上版本和回滚历史以 `current` 与 `logs/history.tsv` 为准。
