@@ -49,7 +49,7 @@ recover_pending || fail '旧发布状态无法自动恢复，请核对服务和�
 previous=$(current_release) || fail '缺少已验证的生产基线'
 release_ready "$previous" || fail '生产基线缺少运行文件'
 temp=$(mktemp -d "$RELEASES/.upload.XXXXXXXX")
-timeout 300 "$DEPLOY_PYTHON" "$SCRIPTS/artifact.py" receive "$temp/release.tar.gz" "$checksum"
+timeout 1200 "$DEPLOY_PYTHON" "$SCRIPTS/artifact.py" receive "$temp/release.tar.gz" "$checksum"
 
 phase=run_number
 last=0
@@ -79,9 +79,18 @@ if ! release_ready "$sha"; then
   mv -T -- "$temp/app" "$release"
   prepared_by_this_run=1
   phase=dependencies
+  wheels=$release/wheelhouse
+  if [[ ! -d $wheels ]]; then
+    lock=$(sha256sum "$release/backend/requirements.txt")
+    wheels=$SHARED/wheelhouse/${lock%% *}
+    [[ -d $wheels && ! -L $wheels && ! -w $wheels &&
+       ! -L "$SHARED/wheelhouse" && ! -w "$SHARED/wheelhouse" ]] ||
+      fail '服务器缺少匹配的依赖缓存'
+    printf '使用服务器依赖缓存 %s\n' "${lock%% *}"
+  fi
   "$DEPLOY_PYTHON" -m venv "$release/.venv"
   timeout 240 "$release/.venv/bin/python" -m pip --isolated --disable-pip-version-check \
-    install --no-index --only-binary=:all: --find-links "$release/wheelhouse" -r "$release/backend/requirements.txt"
+    install --no-index --only-binary=:all: --find-links "$wheels" -r "$release/backend/requirements.txt"
   [[ ( -d "$SHARED/database" || -L "$SHARED/database" ) &&
      ( -d "$SHARED/storage" || -L "$SHARED/storage" ) &&
      ( -f "$SHARED/.env" || -L "$SHARED/.env" ) ]] ||

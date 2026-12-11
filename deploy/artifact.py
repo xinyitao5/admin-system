@@ -64,15 +64,14 @@ def main_asset(root):
     return match[1]
 
 
-def check_payload(root, names):
-    if not REQUIRED.issubset(names) or not any(
-        n.startswith("wheelhouse/") for n in names
-    ):
+def check_payload(root, names, use_server_wheelhouse):
+    has_wheels = any(n.startswith("wheelhouse/") for n in names)
+    if not REQUIRED.issubset(names) or has_wheels == use_server_wheelhouse:
         raise ValueError("发布包缺少运行文件或 Linux wheels")
     main_asset(root)
 
 
-def pack(root, sha, schema, archive):
+def pack(root, sha, schema, archive, use_server_wheelhouse=False):
     files = {}
     total = 0
     for path in sorted(root.rglob("*")):
@@ -86,8 +85,10 @@ def pack(root, sha, schema, archive):
             total += path.stat().st_size
     if len(files) >= MAX_FILES or total > MAX_EXPANDED:
         raise ValueError("构建目录超过大小限制")
-    check_payload(root, files.keys())
+    check_payload(root, files.keys(), use_server_wheelhouse)
     metadata = {"sha": sha, "branch": "main", "schema": schema, "files": files}
+    if use_server_wheelhouse:
+        metadata["server_wheelhouse"] = True
     check_metadata(metadata, sha)
     (root / "RELEASE.json").write_text(json.dumps(metadata), encoding="utf-8")
     with tarfile.open(archive, "w:gz") as bundle:
@@ -141,7 +142,7 @@ def extract(archive, root, sha):
         raise ValueError("发布包文件清单不匹配")
     if any(digest(root / name) != value for name, value in files.items()):
         raise ValueError("发布包内容校验失败")
-    check_payload(root, files.keys())
+    check_payload(root, files.keys(), metadata.get("server_wheelhouse") is True)
 
 
 def main():
@@ -152,6 +153,7 @@ def main():
     build.add_argument("sha")
     build.add_argument("schema")
     build.add_argument("archive", type=Path)
+    build.add_argument("--server-wheelhouse", action="store_true")
     upload = commands.add_parser("receive")
     upload.add_argument("archive", type=Path)
     upload.add_argument("hash")
@@ -166,7 +168,7 @@ def main():
         parser.error("需要完整的 Git Commit SHA")
     try:
         if args.command == "pack":
-            pack(args.root, args.sha, args.schema, args.archive)
+            pack(args.root, args.sha, args.schema, args.archive, args.server_wheelhouse)
         elif args.command == "receive":
             receive(args.archive, args.hash)
         elif args.command == "extract":

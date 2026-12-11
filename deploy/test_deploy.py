@@ -38,16 +38,17 @@ def file_at(root, name, content):
     return path
 
 
-def make_package(tmp_path, sha=NEW, schema="0005", build=True):
+def make_package(tmp_path, sha=NEW, schema="0005", build=True, server_wheelhouse=False):
     stage = tmp_path / f"stage-{sha}"
     for file in (
         "alembic.ini",
         "backend/app/preview.py",
         "backend/migrations/env.py",
         "backend/requirements.txt",
-        "wheelhouse/fixture.whl",
     ):
         file_at(stage, file, "")
+    if not server_wheelhouse:
+        file_at(stage, "wheelhouse/fixture.whl", "")
     file_at(
         stage,
         "frontend/dist/index.html",
@@ -56,6 +57,7 @@ def make_package(tmp_path, sha=NEW, schema="0005", build=True):
     if build:
         file_at(stage, "frontend/dist/assets/app.js", "export {};")
     archive = tmp_path / f"{sha}.tar.gz"
+    mode = ["--server-wheelhouse"] if server_wheelhouse else []
     result = run(
         sys.executable,
         str(SCRIPTS / "artifact.py"),
@@ -64,6 +66,7 @@ def make_package(tmp_path, sha=NEW, schema="0005", build=True):
         sha,
         schema,
         str(archive),
+        *mode,
     )
     if build:
         assert result.returncode == 0, result.stderr
@@ -98,6 +101,25 @@ def test_artifact_round_trip_and_build_failure(tmp_path):
     )
     assert (release / "frontend/dist/assets/app.js").is_file()
     assert json.loads((release / "RELEASE.json").read_text())["sha"] == NEW
+
+
+def test_slim_artifact_declares_server_wheelhouse(tmp_path):
+    make_package(tmp_path, server_wheelhouse=True)
+    archive = tmp_path / f"{NEW}.tar.gz"
+    release = tmp_path / "expanded"
+    result = run(
+        sys.executable,
+        str(SCRIPTS / "artifact.py"),
+        "extract",
+        str(archive),
+        str(release),
+        NEW,
+    )
+    assert result.returncode == 0, result.stderr
+    assert not (release / "wheelhouse").exists()
+    assert (
+        json.loads((release / "RELEASE.json").read_text())["server_wheelhouse"] is True
+    )
 
 
 @pytest.mark.parametrize("kind", ["traversal", "symlink", "duplicate"])

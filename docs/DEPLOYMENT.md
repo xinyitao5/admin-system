@@ -190,6 +190,7 @@ fi
 | 类型 | 名称 | 配置 |
 | --- | --- | --- |
 | 仓库 Variable | `DEPLOY_ENABLED` | 初始化和预发布演练期间填 `false`。维护窗口接管完成后改为 `true`。 |
+| 仓库 Variable（可选） | `WHEELHOUSE_CACHE_SHA256` | 服务器已准备的 `backend/requirements.txt` 的 SHA-256。只有与本次版本的锁文件完全一致时，CI 才发送精简包。 |
 | production Variable | `SERVER_HOST`、`SERVER_PORT` | runner 能访问的 SSH 地址和端口。 |
 | production Variable | `SERVER_USER` | `admin-deploy`。 |
 | production Variable | `DEPLOY_PATH` | `/var/www/admin-system`。 |
@@ -211,6 +212,8 @@ ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
 从服务器控制台读取并核对主机公钥和指纹。在 GitHub Secret 中写入类似 `host ssh-ed25519 <服务器公钥正文>` 的记录。现有安全组若未向 runner 开放 SSH，应先规划受控入站路线。Actions 设置允许本工作流固定版本的 GitHub 官方 Actions 即可。
+
+跨区域 SSH 较慢时，可用管理员账号一次下载锁定的 wheels 到 `shared/wheelhouse/<锁文件 SHA-256>`，并将缓存设为部署账户只读。使用生产的 Python 3.11 和经核对的锁文件执行 `python -m pip download --only-binary=:all: -r requirements.txt --dest <缓存目录>`。更新 GitHub 变量后，同一份锁文件的发布继续采用离线安装。锁文件发生变化时，CI 自动发送包含 wheels 的完整包。
 
 生产 sshd 当前监听 22，并支持公钥认证。部署账号保留锁定的密码，授权文件由 root 管理。可用 `sshd -T -C user=admin-deploy,host=localhost,addr=127.0.0.1` 核对账号有效策略，然后使用专用密钥完成首次 SSH 验收。
 

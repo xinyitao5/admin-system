@@ -44,19 +44,29 @@ jobs:
           python -m alembic upgrade head
           python -m alembic check
       - name: 校验产物并为目标 Linux 打包
+        env:
+          WHEELHOUSE_CACHE_SHA256: ${{ vars.WHEELHOUSE_CACHE_SHA256 }}
         run: |
           set -Eeuo pipefail
           stage="$RUNNER_TEMP/admin-system-release"
-          mkdir -p "$stage/frontend" "$stage/wheelhouse"
+          mkdir -p "$stage/frontend"
           git archive "$GITHUB_SHA" backend scripts alembic.ini | tar -xf - -C "$stage"
           cp -a frontend/dist "$stage/frontend/dist"
-          python -m pip download --only-binary=:all: --implementation cp \
-            --python-version 3.11 --abi cp311 --abi abi3 \
-            --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
-            --platform manylinux2014_x86_64 --dest "$stage/wheelhouse" \
-            -r backend/requirements.txt
+          lock=$(sha256sum "$stage/backend/requirements.txt")
+          options=()
+          if [[ ${lock%% *} == "$WHEELHOUSE_CACHE_SHA256" ]]; then
+            options+=(--server-wheelhouse)
+            echo '使用生产服务器上已验证的同锁文件依赖缓存'
+          else
+            mkdir "$stage/wheelhouse"
+            python -m pip download --only-binary=:all: --implementation cp \
+              --python-version 3.11 --abi cp311 --abi abi3 \
+              --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 \
+              --platform manylinux2014_x86_64 --dest "$stage/wheelhouse" \
+              -r backend/requirements.txt
+          fi
           schema=$(python -c 'from alembic.config import Config; from alembic.script import ScriptDirectory; print(ScriptDirectory.from_config(Config("alembic.ini")).get_current_head())')
-          python deploy/artifact.py pack "$stage" "$GITHUB_SHA" "$schema" "$RUNNER_TEMP/release.tar.gz"
+          python deploy/artifact.py pack "$stage" "$GITHUB_SHA" "$schema" "$RUNNER_TEMP/release.tar.gz" "${options[@]}"
           (cd "$RUNNER_TEMP" && sha256sum release.tar.gz > release.sha256)
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -73,7 +83,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment: production
     concurrency:
       group: admin-system-production
